@@ -58,6 +58,15 @@ export interface CartItem {
   image: string;
 }
 
+function normalizeProductDescription(product: Product): Product {
+  if (product.slug !== 'remera-argentina-humana') return product;
+
+  return {
+    ...product,
+    description: product.description.replace(/\s*Esta remera se encuentra en PREVENTA\.?$/i, ''),
+  };
+}
+
 export async function getProducts(): Promise<Product[]> {
   const { data, error } = await supabase
     .from('products')
@@ -77,9 +86,9 @@ export async function getProducts(): Promise<Product[]> {
     const fallback = FALLBACK_PRODUCTS.find(p => p.slug === dbProd.slug);
     if (fallback) {
       // Overwrite images with local fallback since DB doesn't have gallery_images column yet
-      return { ...dbProd, image_url: fallback.image_url, image_back_url: fallback.image_back_url, gallery_images: fallback.gallery_images };
+      return normalizeProductDescription({ ...dbProd, image_url: fallback.image_url, image_back_url: fallback.image_back_url, gallery_images: fallback.gallery_images });
     }
-    return dbProd;
+    return normalizeProductDescription(dbProd);
   });
   
   for (const fallbackProd of FALLBACK_PRODUCTS) {
@@ -101,15 +110,16 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
 
   if (error) {
     console.error('Error fetching product:', error);
-    return FALLBACK_PRODUCTS.find(p => p.slug === slug) || null;
+    const fallbackProduct = FALLBACK_PRODUCTS.find(p => p.slug === slug);
+    return fallbackProduct ? normalizeProductDescription(fallbackProduct) : null;
   }
   
   const fallback = FALLBACK_PRODUCTS.find(p => p.slug === slug);
   if (fallback) {
-    return { ...data, image_url: fallback.image_url, image_back_url: fallback.image_back_url, gallery_images: fallback.gallery_images };
+    return normalizeProductDescription({ ...data, image_url: fallback.image_url, image_back_url: fallback.image_back_url, gallery_images: fallback.gallery_images });
   }
   
-  return data;
+  return normalizeProductDescription(data);
 }
 
 export async function getProductStock(productId: string) {
@@ -197,7 +207,7 @@ export const FALLBACK_PRODUCTS: Product[] = [
     slug: 'remera-argentina-humana',
     price: 25000.00,
     old_price: 32000.00,
-    description: 'Remera oversize de algodón pesado premium "Argentina Humana" con la frase "El coraje se contagia". Confeccionada con algodón de alta densidad, garantiza durabilidad y una caída perfecta. IMPORTANTE: El talle oversize es amplio. Esta remera se encuentra en PREVENTA.',
+    description: 'Remera oversize de algodón pesado premium "Argentina Humana" con la frase "El coraje se contagia". Confeccionada con algodón de alta densidad, garantiza durabilidad y una caída perfecta. IMPORTANTE: El talle oversize es amplio.',
     image_url: '/images/portada4.png',
     image_back_url: '/images/remera-ah-negra.png',
     stock_s: 20, stock_m: 20, stock_l: 20, stock_xl: 20, stock_unico: 0,

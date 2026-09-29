@@ -156,7 +156,7 @@ INSERT INTO products (name, slug, price, old_price, description, image_url, imag
   'remera-argentina-humana',
   35000.00,
   NULL,
-  'Remera oversize de algodón pesado premium "Argentina Humana" con la frase "El coraje se contagia". Confeccionada con algodón de alta densidad, garantiza durabilidad y una caída perfecta. IMPORTANTE: El talle oversize es amplio. Esta remera se encuentra en PREVENTA.',
+  'Remera oversize de algodón pesado premium "Argentina Humana" con la frase "El coraje se contagia". Confeccionada con algodón de alta densidad, garantiza durabilidad y una caída perfecta. IMPORTANTE: El talle oversize es amplio.',
   '/images/remera-ah-blanca.png',
   NULL,
   20, 20, 20, 20,
