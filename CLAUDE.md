@@ -54,7 +54,7 @@ Fuera de alcance por ahora: guardar pedidos en la base (datos de clientes).
 | ↳ | | **Línea de base visual de la Fase 0.5: `~/tuc-humano-baseline/`** (fuera del repo, no se commitea; ver su README). `bash ~/tuc-humano-baseline/tools/run-check.sh <etiqueta>` hace build con Node 26, 16 capturas, comparación píxel a píxel, texto/head, sitemap y los 6 casos de la (ex) API. `tools/capture-quote.mjs` captura el cotizador en el carrito (Tucumán/4000 y CABA/1425); referencia de la Fase 0.6 en `runs/fase06-base/` (main @ `2b45e17`, Astro 7). Node 26.14.0 durable en `~/.local/share/node-v26.14.0-linux-x64` (el Node del sistema es 24). Al cerrar cada versión: resumen corto (build, capturas cambiadas /16 con diff, head/texto/sitemap, cotizador); si algo visual no se puede explicar, frenar y consultar | |
 | 0.6 | `refactor/fase-0.6-sitio-estatico` | ADR `docs/adr/0003-cotizador-de-envio.md` + opción B: cotizador en el navegador, sitio 100 % estático. Eliminar el adapter, el parche `scripts/fix-vercel-runtime.mjs` y la dependencia de `tar`. Regla del ADR: si en el futuro se guardan pedidos o se cobra online, el servidor recalcula envío y precios y no confía en el navegador | ✅ Terminada, PR #3 aprobado (preview verificado por el autor: cotizador sin requests a /api, rutas con y sin barra, 404, sitemap); ADR 0003 aceptado. Mergear en horario de poco tráfico, por las pestañas viejas. ADR (`364de73`), `cotizarEnvio` (`40565e1`), carrito sin fetch (`00c3b19`), sin API (`9781e7e`), sin adapter ni parche (`7456bdf`). `npm audit`: **0** |
 | 0.7 | `fix/fase-0.7-checkout` | PR "fixes de checkout": hallazgos 1–4 y 7–13 de las revisiones manuales (ver abajo) + tests e2e con Playwright + migración de carritos guardados | ✅ Terminada, PR #4 abierto. Un commit por hallazgo; `npm run test:e2e` 26/26 (los 11 tests fallan contra main @ `20408c5`). Decisiones del autor: nombre "Arito de Alpaca Pañuelo de la Memoria \| Tuc-Humano" (slug sin cambios; en Supabase ya estaba así, sin UPDATE); ninguna opción de envío preseleccionada; link directo a `api.whatsapp.com/send` |
-| 1 | — | Base como código: `supabase link` + `db pull`, `seed.sql` (todos los productos, precios de producción), RLS documentada, tipos generados | Pendiente |
+| 1 | `feat/fase-1-db-como-codigo` | Base como código: migración inicial (volcado de solo lectura), columnas del catálogo + pack + `updated_at`, RLS y `REVOKE`, migración de **datos** con los 6 productos de producción (una vez), `seed.sql` **solo local**, tipos generados (`npm run db:types`), verificador `npm run db:check-rls`, `supabase/README.md` | 🚧 Probado en la base local (12/12; sitio leyendo la base = producción, 0 diferencias). **Falta aplicar en la base real con OK del autor** (repair de la inicial + `db push --remote`, sin seed). Respaldo y vuelta atrás en `~/tuc-humano-backups/` |
 | 2 | — | Sitio lee de Supabase en el build, Zod, sin catálogo duplicado ni placeholder, secret key solo en servidor, revisión de endpoints, lista de variables para Vercel | Pendiente |
 | 3 | — | Deploy hook de Vercel; mitigación de la pausa del plan free de Supabase | Pendiente |
 | 4 | — | CI (lint, `astro check`, build, gitleaks), tests (Zod, precios, envío), Lighthouse ≥ 90 | Pendiente |
@@ -184,11 +184,13 @@ que escanear solo los commits del PR (o usar un baseline).
   (incluida `frame-ancestors`), `X-Content-Type-Options: nosniff`,
   `Referrer-Policy` y `Permissions-Policy`. Con el sitio estático no hay ninguno
   por defecto.
-- **Fase 1 — pack en la base:** `products` necesita el precio por paquete (hoy
-  `prod-5`: 2 unidades a $23.000) para que la Fase 2 lo lea de Supabase. Mientras
-  tanto `getProducts()` lo toma del catálogo en código. Proponer columnas
-  (p. ej. `pack_unidades`, `pack_precio`, `pack_nombre`, `pack_nombre_plural`,
-  `pack_unidad`, `pack_unidad_plural`) en la migración y el seed.
+- **Fase 2 — leer de la base:** las columnas del pack son `pack_unidades`,
+  `pack_precio`, `pack_nombre`, `pack_nombre_plural`, `pack_unidad`,
+  `pack_unidad_plural` (todas o ninguna); mapearlas al tipo `Pack`. También
+  `color_variants` y `gallery_images` (jsonb). Usar `src/lib/database.types.ts`.
+- **Regla de la base:** `supabase/seed.sql` es solo para la base local; nunca
+  `db push --include-seed` ni correrlo en producción. El catálogo de producción se
+  edita desde el panel (decisión del autor, opción a).
 - **Carrito en localStorage versionado** (`tuc-cart-version`, `CART_VERSION = 2`,
   `ba401a4`): `migrarCarrito()` completa el pack de los ítems guardados antes de la
   0.7 desde el mapa productId → pack que `CartDrawer` incrusta en cada página en el
