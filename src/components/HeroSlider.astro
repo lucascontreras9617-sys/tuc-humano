@@ -1,6 +1,6 @@
 ---
 // src/components/HeroSlider.astro
-import { Picture } from 'astro:assets';
+import { getImage } from 'astro:assets';
 const images = import.meta.glob<{ default: ImageMetadata }>('/src/assets/images/*.{jpeg,jpg,png,gif,webp}');
 
 const slides = [
@@ -11,50 +11,68 @@ const slides = [
   { url: '/src/assets/images/portada4.png', title: 'ARGENTINA HUMANA' },
   { url: '/src/assets/images/portada5.png', title: 'NUEVA COLECCIÓN' }
 ];
+const imageFormat = import.meta.env.DEV ? 'webp' : 'avif';
 
 const slidesData = await Promise.all(
   slides.map(async (slide) => {
     const imgResolved = (await images[slide.url]()).default;
+    const [smallImage, largeImage] = await Promise.all([
+      getImage({ src: imgResolved, width: 800, format: imageFormat, quality: 60 }),
+      getImage({ src: imgResolved, width: 1200, format: imageFormat, quality: 60 })
+    ]);
     return {
       ...slide,
-      img: imgResolved
+      img: imgResolved,
+      smallSrc: smallImage.src,
+      largeSrc: largeImage.src
     };
   })
 );
 ---
 
-<section class="relative aspect-[3/2] sm:aspect-[16/9] md:aspect-[3/2] w-full overflow-hidden bg-black border-b-8 border-black">
+<section class="relative aspect-[3/2] min-h-[240px] max-h-[760px] w-full overflow-hidden border-b-4 border-black bg-black">
   <div id="hero-slider" class="absolute inset-0 h-full w-full">
     {slidesData.map((slide, index) => (
       <div 
         class={`hero-slide absolute inset-0 h-full w-full opacity-0 transition-opacity duration-[2000ms] ease-in-out ${index === 0 ? 'active' : ''}`}
         data-index={index}
       >
-        <Picture 
-          src={slide.img} 
+        <div
+          class="slide-background-fill absolute inset-0 scale-110 bg-cover bg-center blur-xl"
+          data-background-src={slide.smallSrc}
+          aria-hidden="true"
+        />
+        <img
+          src={index === 0 ? slide.smallSrc : undefined}
+          srcset={index === 0 ? `${slide.smallSrc} 800w, ${slide.largeSrc} 1200w` : undefined}
+          data-src={index === 0 ? undefined : slide.smallSrc}
+          data-srcset={index === 0 ? undefined : `${slide.smallSrc} 800w, ${slide.largeSrc} 1200w`}
+          sizes="100vw"
           alt={slide.title}
-          formats={['avif', 'webp']}
-          widths={[400, 800, 1200, 1600]}
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 80vw, 1200px"
           width={slide.img.width}
           height={slide.img.height}
-          class={`h-full w-full object-cover ${index === 4 ? 'object-top' : 'object-center'}`}
+          class="relative z-10 h-full w-full object-contain"
           loading={index === 0 ? "eager" : "lazy"}
           fetchpriority={index === 0 ? "high" : "low"}
-          quality={80}
+          decoding="async"
         />
+        <div class="pointer-events-none absolute inset-0 z-20 flex items-end bg-gradient-to-t from-black/80 via-black/20 to-transparent pb-24 sm:pb-28">
+          <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+            <p class="max-w-[12ch] font-display text-4xl leading-[0.95] tracking-normal text-white drop-shadow-lg sm:text-6xl lg:text-7xl">{slide.title}</p>
+          </div>
+        </div>
       </div>
     ))}
   </div>
 
   <!-- Controles Brutalistas -->
-  <div class="absolute bottom-10 left-1/2 -translate-x-1/2 z-30 flex gap-4">
+  <div class="absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 gap-1 sm:bottom-4">
     {slides.map((_, i) => (
       <button 
-        class={`w-12 h-2 border-2 border-black/50 transition-all duration-300 shadow-sm slider-dot ${i === 0 ? 'bg-white' : 'bg-transparent'}`}
+        class={`slider-dot grid h-11 w-11 place-items-center border-0 bg-transparent p-0 transition-colors duration-200 ${i === 0 ? 'bg-white' : 'bg-transparent'}`}
         data-index={i}
         aria-label={`Ir a slide ${i + 1}`}
-      ></button>
+      ><span class="block h-[3px] w-6 bg-white/60 transition-colors duration-200"></span></button>
     ))}
   </div>
 </section>
@@ -65,8 +83,20 @@ const slidesData = await Promise.all(
     z-index: 10;
   }
 
+  .slider-dot {
+    background-color: transparent !important;
+  }
+
+  .slider-dot.bg-white > span {
+    background-color: white;
+  }
+
   .hero-slide img {
     transition: transform 10s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+
+  .slide-background-fill {
+    background-repeat: no-repeat;
   }
 
   .hero-slide.active img {
@@ -96,46 +126,72 @@ const slidesData = await Promise.all(
     const slides = document.querySelectorAll('.hero-slide');
     const dots = document.querySelectorAll('.slider-dot');
     let current = 0;
+    let preloadTimer: number | undefined;
     const interval = 4000;
 
     if (slides.length === 0) return;
 
-    function nextSlide() {
-      if (!slides[current] || !dots[current]) return;
+    function loadSlideImage(index: number) {
+      const slide = slides[index];
+      if (!slide) return;
+
+      slide.querySelectorAll<HTMLImageElement>('img[data-src]').forEach(image => {
+        image.sizes = '100vw';
+        image.srcset = image.dataset.srcset || '';
+        image.src = image.dataset.src || '';
+        image.removeAttribute('data-src');
+        image.removeAttribute('data-srcset');
+      });
+
+      const fill = slide.querySelector<HTMLElement>('[data-background-src]');
+      if (fill?.dataset.backgroundSrc) {
+        fill.style.backgroundImage = `url("${fill.dataset.backgroundSrc}")`;
+        fill.removeAttribute('data-background-src');
+      }
+    }
+
+    function scheduleNextImage() {
+      window.clearTimeout(preloadTimer);
+      preloadTimer = window.setTimeout(() => {
+        loadSlideImage((current + 1) % slides.length);
+      }, 1000);
+    }
+
+    function selectSlide(index: number) {
+      if (!slides[current] || !dots[current] || !slides[index] || !dots[index]) return;
       slides[current].classList.remove('active');
       dots[current].classList.remove('bg-white');
       dots[current].classList.add('bg-transparent');
-      
-      current = (current + 1) % slides.length;
-      
-      if (!slides[current] || !dots[current]) return;
+
+      current = index;
+      loadSlideImage(current);
       slides[current].classList.add('active');
       dots[current].classList.add('bg-white');
       dots[current].classList.remove('bg-transparent');
+      scheduleNextImage();
     }
 
-    const timer = setInterval(nextSlide, interval);
+    function nextSlide() {
+      selectSlide((current + 1) % slides.length);
+    }
+
+    loadSlideImage(current);
+    preloadTimer = window.setTimeout(() => loadSlideImage(1 % slides.length), 1200);
+    const timer = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? null
+      : setInterval(nextSlide, interval);
 
     dots.forEach(dot => {
       dot.addEventListener('click', () => {
         const index = parseInt(dot.getAttribute('data-index') || '0');
-        if (index === current) return;
-        
-        slides[current].classList.remove('active');
-        dots[current].classList.remove('bg-white');
-        dots[current].classList.add('bg-transparent');
-        
-        current = index;
-        
-        slides[current].classList.add('active');
-        dots[current].classList.add('bg-white');
-        dots[current].classList.remove('bg-transparent');
+        if (index !== current) selectSlide(index);
       });
     });
 
     // Cleanup on page swap to avoid multiple intervals
     document.addEventListener('astro:before-preparation', () => {
-      clearInterval(timer);
+      if (timer) clearInterval(timer);
+      window.clearTimeout(preloadTimer);
     }, { once: true });
   });
 </script>

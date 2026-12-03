@@ -38,6 +38,27 @@ const discountPercent = old_price ? Math.round(((old_price - price) / old_price)
 const imagePath1 = `/src/assets${image_url}`;
 const imagePath2 = image_back_url ? `/src/assets${image_back_url}` : null;
 
+const resolvedGalleryImages = await Promise.all((gallery_images || []).map(async (src) => {
+  const imageModule = imagesGlob[`/src/assets${src}`];
+  if (!imageModule) return { src, image: null, avifSrcset: '', webpSrc: src, webpSrcset: '' };
+
+  const image = (await imageModule()).default;
+  const [avifSmall, avifLarge, webpSmall, webpLarge] = await Promise.all([
+    getImage({ src: image, width: 400, format: 'avif', quality: 65 }),
+    getImage({ src: image, width: 800, format: 'avif', quality: 65 }),
+    getImage({ src: image, width: 400, format: 'webp', quality: 65 }),
+    getImage({ src: image, width: 800, format: 'webp', quality: 65 })
+  ]);
+
+  return {
+    src,
+    image,
+    avifSrcset: `${avifSmall.src} 400w, ${avifLarge.src} 800w`,
+    webpSrc: webpSmall.src,
+    webpSrcset: `${webpSmall.src} 400w, ${webpLarge.src} 800w`
+  };
+}));
+
 const img1 = imagesGlob[imagePath1] ? (await imagesGlob[imagePath1]()).default : null;
 const img2 = imagePath2 && imagesGlob[imagePath2] ? (await imagesGlob[imagePath2]()).default : null;
 
@@ -48,21 +69,50 @@ if (imagesGlob[imagePath1]) {
 }
 ---
 
-<article class={`product-card group relative ${is_featured ? 'shadow-[0_20px_50px_rgba(0,174,239,0.3)] border-4 border-celeste-500 rounded-2xl overflow-hidden bg-white z-20' : ''}`} data-product-id={id}>
+<article class={`product-card group relative ${is_featured ? 'shadow-[4px_4px_0px_0px_var(--celeste-dark)] border-4 border-celeste-700 overflow-hidden bg-white z-20' : ''}`} data-product-id={id}>
   <a href={`/producto/${slug}`} class="block">
     <!-- Image -->
-    <div class={`relative overflow-hidden bg-white border-b-4 border-black ${is_featured ? 'aspect-[2/3]' : 'aspect-[3/4]'}`}>
+    <div class="relative aspect-[3/4] overflow-hidden border-b-2 border-black bg-gray-100">
       <!-- Foto Principal -->
       {useGallerySlideshow ? (
         /* Multi-image gallery slideshow */
-        gallery_images.map((imgSrc, idx) => (
-          <img
-            src={imgSrc}
-            alt={`${name} - Vista ${idx + 1}`}
-            class={`gallery-slide absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${idx === 0 ? 'opacity-100' : 'opacity-0'}`}
-            data-slide-index={idx}
-            loading={idx === 0 ? 'eager' : 'lazy'}
-          />
+        resolvedGalleryImages.map(({ src, image, avifSrcset, webpSrc, webpSrcset }, idx) => (
+          image ? (
+            <picture class="absolute inset-0 h-full w-full">
+              <source
+                type="image/avif"
+                srcset={idx === 0 ? avifSrcset : undefined}
+                data-srcset={idx === 0 ? undefined : avifSrcset}
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              />
+              <img
+                src={idx === 0 ? webpSrc : undefined}
+                srcset={idx === 0 ? webpSrcset : undefined}
+                data-src={idx === 0 ? undefined : webpSrc}
+                data-srcset={idx === 0 ? undefined : webpSrcset}
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                alt={`${name} - Vista ${idx + 1}`}
+                width={image.width}
+                height={image.height}
+                class={`gallery-slide h-full w-full object-cover transition-opacity duration-500 ${idx === 0 ? 'opacity-100' : 'opacity-0'}`}
+                data-slide-index={idx}
+                loading="lazy"
+                fetchpriority="low"
+                decoding="async"
+              />
+            </picture>
+          ) : (
+            <img
+              src={idx === 0 ? src : undefined}
+              data-src={idx === 0 ? undefined : src}
+              alt={`${name} - Vista ${idx + 1}`}
+              class={`gallery-slide absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${idx === 0 ? 'opacity-100' : 'opacity-0'}`}
+              data-slide-index={idx}
+              loading="lazy"
+              width="800"
+              height="1067"
+            />
+          )
         ))
       ) : (
         <>
@@ -71,26 +121,26 @@ if (imagesGlob[imagePath1]) {
               src={img1}
               alt={name}
               formats={['avif', 'webp']}
-              widths={[400, 800, 1200, 1600]}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 80vw, 1200px"
+              widths={[400, 800]}
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
               width={img1.width}
               height={img1.height}
               class={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${image_back_url ? 'auto-fade-out' : ''}`}
               loading="lazy"
-              quality={80}
+              quality={70}
             />
           ) : (
             <Picture
               src={image_url}
               alt={name}
               formats={['avif', 'webp']}
-              widths={[400, 800, 1200, 1600]}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 80vw, 1200px"
+              widths={[400, 800]}
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
               width={600}
               height={800}
               class={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${image_back_url ? 'auto-fade-out' : ''}`}
               loading="lazy"
-              quality={80}
+              quality={70}
             />
           )}
           
@@ -100,26 +150,26 @@ if (imagesGlob[imagePath1]) {
               src={img2}
               alt={`${name} - Vista alternativa`}
               formats={['avif', 'webp']}
-              widths={[400, 800, 1200, 1600]}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 80vw, 1200px"
+              widths={[400, 800]}
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
               width={img2.width}
               height={img2.height}
               class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-1000 auto-fade-in"
               loading="lazy"
-              quality={80}
+              quality={70}
             />
           ) : image_back_url ? (
             <Picture
               src={image_back_url}
               alt={`${name} - Vista alternativa`}
               formats={['avif', 'webp']}
-              widths={[400, 800, 1200, 1600]}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 80vw, 1200px"
+              widths={[400, 800]}
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
               width={600}
               height={800}
               class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-1000 auto-fade-in"
               loading="lazy"
-              quality={80}
+              quality={70}
             />
           ) : null}
         </>
@@ -135,20 +185,20 @@ if (imagesGlob[imagePath1]) {
       )}
 
       {!hasStock && (
-        <div class="absolute inset-0 bg-white/70 flex items-center justify-center z-20">
-          <span class="bg-gray-900 text-white text-xs font-semibold px-4 py-2 rounded-full">Sin stock</span>
+        <div class="absolute inset-0 z-20 flex items-center justify-center bg-white/75">
+          <span class="border-2 border-black bg-black px-4 py-2 font-technical text-xs font-bold uppercase text-white">Sin stock</span>
         </div>
       )}
       
       <!-- Badges -->
       <div class="absolute top-3 left-3 flex flex-col gap-2 z-20">
         {has_sizes && (
-          <span class="bg-celeste-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm">
+          <span class="bg-celeste-700 px-3 py-1 font-technical text-xs font-bold text-white">
             OVERSIZE
           </span>
         )}
         {discountPercent > 0 && (
-          <span class="bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm w-fit">
+          <span class="w-fit bg-black px-3 py-1 font-technical text-xs font-bold text-white">
             -{discountPercent}%
           </span>
         )}
@@ -156,12 +206,12 @@ if (imagesGlob[imagePath1]) {
     </div>
 
     <!-- Info -->
-    <div class={`p-4 text-center ${is_featured ? 'py-2' : ''}`}>
-      <h3 class={`font-semibold text-gray-900 leading-tight mb-1 ${is_featured ? 'text-lg' : 'text-sm'}`}>{name}</h3>
+    <div class="p-4 text-center">
+      <h3 class={`font-technical font-bold text-gray-900 leading-tight mb-1 ${is_featured ? 'text-lg' : 'text-base'}`}>{name}</h3>
       <div class="flex items-center justify-center gap-2 mt-1">
-        <p class={`text-celeste-600 font-bold ${is_featured ? 'text-2xl' : 'text-lg'}`}>{formatted}</p>
+        <p class={`text-celeste-700 font-technical font-bold ${is_featured ? 'text-2xl' : 'text-lg'}`}>{formatted}</p>
         {formattedOld && (
-          <p class="text-gray-400 text-sm line-through">{formattedOld}</p>
+          <p class="text-gray-500 text-sm line-through">{formattedOld}</p>
         )}
       </div>
     </div>
@@ -171,15 +221,15 @@ if (imagesGlob[imagePath1]) {
   {hasStock && (
     <div class={`px-4 pb-4 flex flex-col relative z-20 ${is_featured ? 'gap-2' : 'gap-3'}`} onclick="event.preventDefault();">
       {color_variants && color_variants.length > 0 && (
-        <div class="flex gap-2 justify-center mb-1">
+        <div class="flex flex-wrap justify-center gap-1 mb-1">
           {color_variants.map((variant) => (
             <button
-              class="card-color-btn w-6 h-6 rounded-full border-2 border-gray-200 focus:outline-none transition-all relative hover:scale-110"
+              class="card-color-btn relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border-2 border-transparent transition-colors hover:border-black focus-visible:border-celeste-700"
               data-color={variant.name}
               data-img={variant.image_url}
-              style={`background-color: ${variant.name === 'Blanco' ? '#f8f9fa' : variant.name === 'Negro' ? '#111827' : '#ccc'};`}
               title={variant.name}
             >
+              <span aria-hidden="true" class={`h-6 w-6 rounded-full border border-gray-500 ${variant.name === 'Blanco' ? 'bg-gray-50' : variant.name === 'Negro' ? 'bg-ink' : 'bg-gray-400'}`}></span>
               <span class="sr-only">{variant.name}</span>
             </button>
           ))}
@@ -187,14 +237,14 @@ if (imagesGlob[imagePath1]) {
       )}
       {has_sizes && (
         <>
-          <select class={`quick-add-size w-full border border-gray-200 rounded-lg py-2 px-3 focus:ring-celeste-500 focus:border-celeste-500 bg-white text-gray-900 cursor-pointer ${is_featured ? 'text-sm font-bold' : 'text-sm'}`}>
+          <select class={`quick-add-size w-full min-h-[44px] border border-gray-300 rounded-sm py-2 px-3 focus:ring-celeste-700 focus:border-celeste-700 bg-white text-gray-900 cursor-pointer ${is_featured ? 'text-sm font-bold' : 'text-sm'}`}>
              <option value="">Elegí tu talle</option>
              {stock_s && stock_s > 0 ? <option value="S">Talle S</option> : null}
              {stock_m && stock_m > 0 ? <option value="M">Talle M</option> : null}
              {stock_l && stock_l > 0 ? <option value="L">Talle L</option> : null}
              {stock_xl && stock_xl > 0 ? <option value="XL">Talle XL</option> : null}
           </select>
-          <div class="quick-add-oversize-tip hidden mt-2 bg-black rounded-lg p-3 text-center">
+          <div class="quick-add-oversize-tip hidden mt-2 border-l-2 border-celeste-400 bg-black p-3 text-center">
             <p class="font-display text-celeste-400 text-[10px] uppercase tracking-wider leading-relaxed">
               El calce por ser oversize es más grande que una remera normal. Sugerimos un talle menos del acostumbrado o el normal para un look holgado.
             </p>
@@ -204,7 +254,7 @@ if (imagesGlob[imagePath1]) {
 
       <div class="flex gap-2">
         <button
-          class={`btn-primary bg-celeste-500 border-celeste-500 hover:bg-black hover:border-black flex-1 font-bold add-to-cart-quick flex items-center justify-center gap-3 shadow-[0_10px_20px_-10px_rgba(0,174,239,0.5)] transition-all active:scale-95 ${is_featured ? 'py-3 text-lg animate-pulse-subtle' : 'py-2 text-sm'}`}
+          class={`btn-primary add-to-cart-quick flex-1 font-bold flex items-center justify-center gap-3 ${is_featured ? 'py-3 text-lg' : 'py-2 text-sm'}`}
           data-product={JSON.stringify({id, name, price, image_url: optimizedImageUrlForCart, has_sizes})}
         >
           <svg xmlns="http://www.w3.org/2000/svg" class={`${is_featured ? 'h-5 w-5' : 'h-4 w-4'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -213,8 +263,8 @@ if (imagesGlob[imagePath1]) {
           Comprar
         </button>
       </div>
-      <p class="quick-add-color-error text-red-500 text-xs hidden text-center mt-1">⚠️ Seleccioná un color</p>
-      <p class="quick-add-error text-red-500 text-xs hidden text-center mt-1">⚠️ Seleccioná un talle</p>
+      <p class="quick-add-color-error text-red-700 text-xs hidden text-center mt-1">⚠️ Seleccioná un color</p>
+      <p class="quick-add-error text-red-700 text-xs hidden text-center mt-1">⚠️ Seleccioná un talle</p>
     </div>
   )}
 </article>
@@ -238,12 +288,41 @@ if (imagesGlob[imagePath1]) {
       const slides = card.querySelectorAll('.gallery-slide');
       if (slides.length < 2) return;
       let current = 0;
-      const interval = setInterval(() => {
-        slides[current].classList.remove('opacity-100');
-        slides[current].classList.add('opacity-0');
-        current = (current + 1) % slides.length;
-        slides[current].classList.remove('opacity-0');
-        slides[current].classList.add('opacity-100');
+      let isChanging = false;
+
+      const interval = setInterval(async () => {
+        if (isChanging) return;
+        isChanging = true;
+
+        const next = (current + 1) % slides.length;
+        const nextImage = slides[next] as HTMLImageElement;
+        const source = nextImage.parentElement?.querySelector<HTMLSourceElement>('source[data-srcset]');
+
+        if (source) {
+          source.srcset = source.dataset.srcset || '';
+          source.removeAttribute('data-srcset');
+        }
+        if (nextImage.dataset.srcset) {
+          nextImage.srcset = nextImage.dataset.srcset;
+          nextImage.removeAttribute('data-srcset');
+        }
+        if (nextImage.dataset.src) {
+          nextImage.src = nextImage.dataset.src;
+          nextImage.removeAttribute('data-src');
+        }
+
+        try {
+          await nextImage.decode();
+          slides[current].classList.remove('opacity-100');
+          slides[current].classList.add('opacity-0');
+          current = next;
+          slides[current].classList.remove('opacity-0');
+          slides[current].classList.add('opacity-100');
+        } catch {
+          // Keep the current photo visible if the next image fails to load.
+        } finally {
+          isChanging = false;
+        }
       }, 4000);
       // Cleanup on page swap
       document.addEventListener('astro:before-preparation', () => clearInterval(interval), { once: true });

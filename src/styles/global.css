@@ -6,13 +6,17 @@
 
 @layer base {
   :root {
+    --ink: #030712;
+    --ink-soft: #1f2937;
+    --text-muted: #4b5563;
+    --surface: #ffffff;
     --celeste: #1b9ed9;
-    --celeste-dark: #1383bd;
+    --celeste-dark: #116999;
     --celeste-light: #f0f9fd;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    @apply font-display uppercase tracking-[-0.05em] leading-[0.9] text-gray-950 antialiased;
+    @apply font-display uppercase tracking-normal leading-[0.95] text-gray-950 antialiased;
   }
 
   /* Textura de ruido sutil para el fondo */
@@ -32,8 +36,17 @@
   }
 
   body {
-    @apply bg-white text-gray-900 font-sans antialiased selection:bg-black selection:text-white;
+    @apply bg-white text-ink font-sans antialiased selection:bg-black selection:text-white;
     animation: pageFadeIn 0.8s ease-out forwards;
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 3px solid var(--celeste-dark);
+    outline-offset: 3px;
+  }
+
+  :where(button, input, select, textarea):disabled {
+    cursor: not-allowed;
   }
 
   @keyframes pageFadeIn {
@@ -49,59 +62,68 @@
 @layer components {
   /* Botón primario industrial */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 
-           bg-black hover:bg-celeste-500
-           text-white uppercase font-display tracking-tight px-8 py-4
-           border-2 border-black hover:border-celeste-500
-           transition-all duration-300 ease-out
-           active:scale-95 active:translate-y-1 active:translate-x-1;
+      @apply inline-flex min-h-[44px] items-center justify-center gap-2
+        bg-black text-white uppercase font-technical font-bold tracking-normal px-6 py-3
+        border-2 border-black transition-colors duration-200 ease-out
+        hover:bg-celeste-700 hover:border-celeste-700
+        active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
   }
 
-  /* Botón secundario brutalista */
-  .btn-outline {
-    @apply inline-flex items-center justify-center gap-2
-           border-4 border-black text-black
-           hover:bg-black hover:text-white
-           uppercase font-display tracking-tight px-8 py-4
-           transition-all duration-300 ease-out
-           active:scale-95 active:translate-y-1 active:translate-x-1;
+    .btn-secondary,
+    .btn-outline {
+      @apply inline-flex min-h-[44px] items-center justify-center gap-2
+        border-2 border-black bg-white text-black
+        hover:bg-black hover:text-white
+        uppercase font-technical font-bold tracking-normal px-6 py-3
+        transition-colors duration-200 ease-out active:translate-y-px
+        disabled:cursor-not-allowed disabled:opacity-50;
   }
 
-  /* Card de producto brutalista */
   .product-card {
-    @apply bg-white rounded-xl overflow-hidden
-           border-4 border-black
-           transition-all duration-300 ease-out
-           shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]
-           hover:shadow-[12px_12px_0px_0px_rgba(0,174,239,1)]
+      @apply bg-white overflow-hidden border-2 border-black
+        transition-all duration-200 ease-out
+        shadow-[4px_4px_0px_0px_var(--ink)]
+        hover:shadow-[6px_6px_0px_0px_var(--celeste-dark)]
            hover:-translate-y-1;
   }
 
-  /* Badge de talle técnico */
+  .product-card button {
+    @apply min-h-[44px];
+  }
+
+  main a[href^="https://www.instagram.com"] {
+    @apply min-h-[44px];
+  }
+
   .size-btn {
-    @apply w-12 h-12 border-2 border-black
-           flex items-center justify-center font-technical text-sm
-           transition-colors cursor-pointer bg-white
-           hover:bg-black hover:text-white;
+      @apply w-12 h-12 border-2 border-black
+        flex items-center justify-center font-technical font-bold text-sm
+        transition-colors duration-200 cursor-pointer bg-white
+        hover:bg-black hover:text-white disabled:border-gray-300 disabled:text-gray-500;
   }
 
   .size-btn.selected {
-    @apply border-celeste-500 bg-celeste-500 text-white;
+      @apply border-celeste-700 bg-celeste-700 text-white;
   }
 
   .size-btn.out-of-stock {
-    @apply border-gray-100 text-gray-300 cursor-not-allowed
+      @apply border-gray-300 text-gray-500 cursor-not-allowed
            line-through bg-gray-50;
   }
 
-  /* Section heading Brutalista */
   .section-title {
-    @apply text-6xl md:text-[8vw] font-display uppercase tracking-[-0.05em] 
-           text-black leading-[0.85] italic -rotate-1 py-4;
+      @apply text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-display uppercase tracking-normal
+        text-black leading-[0.95] italic -rotate-1 py-4;
   }
 
   .section-subtitle {
-    @apply text-lg text-gray-600 font-sans font-medium max-w-2xl border-l-4 border-black pl-4 my-6;
+      @apply text-base sm:text-lg text-muted font-sans font-medium max-w-2xl border-l-4 border-black pl-4 my-6;
+    }
+
+    .form-input {
+      @apply w-full min-h-[44px] px-3 py-2.5 text-sm border border-gray-300 bg-white
+        rounded-sm text-ink transition-colors duration-200
+        focus:border-celeste-700 focus:ring-2 focus:ring-celeste-700/20;
   }
 }
 
@@ -114,7 +136,7 @@
     @apply bg-gray-100;
   }
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    @apply bg-celeste-400 rounded-full;
+    @apply bg-celeste-700 rounded-full;
   }
 
   /* Texto con gradiente celeste */
@@ -139,5 +161,16 @@
   @keyframes revealText {
     0% { opacity: 0; transform: translateY(30px); }
     100% { opacity: 1; transform: translateY(0); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

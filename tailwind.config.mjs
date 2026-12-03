@@ -4,6 +4,11 @@ export default {
   theme: {
     extend: {
       colors: {
+        ink: {
+          DEFAULT: '#030712',
+          soft: '#1f2937',
+        },
+        muted: '#4b5563',
         celeste: {
           50:  '#f0f9fd',
           100: '#dcf1fb',
@@ -18,7 +23,7 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['Inter Variable', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['Space Grotesk Variable', 'Space Grotesk', 'system-ui', 'sans-serif'],
         display: ['Anton', 'sans-serif'],
         technical: ['Space Grotesk Variable', 'Space Grotesk', 'monospace'],
       },
@@ -32,8 +37,8 @@ export default {
       },
       keyframes: {
         pulseColorBrutal: {
-          '0%, 100%': { color: '#030712' }, /* Black */
-          '50%': { color: '#1b9ed9' },      /* Celeste */
+          '0%, 100%': { color: 'var(--ink)' },
+          '50%': { color: 'var(--celeste)' },
         },
         fadeIn: {
           '0%': { opacity: '0' },
