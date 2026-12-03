@@ -27,3 +27,7 @@ pnpm-debug.log*
 # editor: solo se comparten las extensiones recomendadas
 .vscode/*
 !.vscode/extensions.json
+
+# resultados de Playwright
+test-results/
+playwright-report/
