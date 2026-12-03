@@ -1,5 +1,6 @@
 ---
 import { Image, getImage, Picture } from 'astro:assets';
+import type { Pack } from '../lib/pricing';
 const imagesGlob = import.meta.glob<{ default: ImageMetadata }>('/src/assets/images/*.{jpeg,jpg,png,gif,webp}');
 
 interface Props {
@@ -19,9 +20,11 @@ interface Props {
   is_featured?: boolean;
   color_variants?: { name: string, image_url: string, image_back_url?: string }[] | null;
   gallery_images?: string[] | null;
+  /** Precio por paquete (p. ej. par de aritos): muestra los dos precios y los botones Par / Unidad. */
+  pack?: Pack | null;
 }
 
-const { id, name, slug, price, old_price, image_url, image_back_url, stock_s = 0, stock_m = 0, stock_l = 0, stock_xl = 0, stock_unico = 0, has_sizes = true, is_featured = false, color_variants = null, gallery_images = null } = Astro.props;
+const { id, name, slug, price, old_price, image_url, image_back_url, stock_s = 0, stock_m = 0, stock_l = 0, stock_xl = 0, stock_unico = 0, has_sizes = true, is_featured = false, color_variants = null, gallery_images = null, pack = null } = Astro.props;
 const hasStock = has_sizes ? (stock_s > 0 || stock_m > 0 || stock_l > 0 || stock_xl > 0) : stock_unico > 0;
 const useGallerySlideshow = gallery_images && gallery_images.length > 2;
 
@@ -32,6 +35,7 @@ const formatPrice = (p: number) => new Intl.NumberFormat('es-AR', {
 }).format(p);
 
 const formatted = formatPrice(price);
+const packLabel = pack ? pack.nombre.charAt(0).toUpperCase() + pack.nombre.slice(1) : '';
 const formattedOld = old_price ? formatPrice(old_price) : null;
 const discountPercent = old_price ? Math.round(((old_price - price) / old_price) * 100) : 0;
 
@@ -67,6 +71,7 @@ if (imagesGlob[imagePath1]) {
   const optimized = await getImage({ src: imagesGlob[imagePath1]() });
   optimizedImageUrlForCart = optimized.src;
 }
+const cartProduct = JSON.stringify({ id, name, price, image_url: optimizedImageUrlForCart, has_sizes, pack });
 ---
 
 <article class={`product-card group relative ${is_featured ? 'shadow-[4px_4px_0px_0px_var(--celeste-dark)] border-4 border-celeste-700 overflow-hidden bg-white z-20' : ''}`} data-product-id={id}>
@@ -208,12 +213,20 @@ if (imagesGlob[imagePath1]) {
     <!-- Info -->
     <div class="p-4 text-center">
       <h3 class={`font-technical font-bold text-gray-900 leading-tight mb-1 ${is_featured ? 'text-lg' : 'text-base'}`}>{name}</h3>
-      <div class="flex items-center justify-center gap-2 mt-1">
-        <p class={`text-celeste-700 font-technical font-bold ${is_featured ? 'text-2xl' : 'text-lg'}`}>{formatted}</p>
-        {formattedOld && (
-          <p class="text-gray-500 text-sm line-through">{formattedOld}</p>
-        )}
-      </div>
+      {pack ? (
+        <div class="flex items-center justify-center gap-3 mt-1">
+          <p class="text-celeste-700 font-technical font-bold text-sm">{packLabel} <span class="text-lg">{formatPrice(pack.precio)}</span></p>
+          <span class="text-gray-300" aria-hidden="true">|</span>
+          <p class="text-gray-700 font-technical font-bold text-sm">Unit. <span class="text-lg">{formatted}</span></p>
+        </div>
+      ) : (
+        <div class="flex items-center justify-center gap-2 mt-1">
+          <p class={`text-celeste-700 font-technical font-bold ${is_featured ? 'text-2xl' : 'text-lg'}`}>{formatted}</p>
+          {formattedOld && (
+            <p class="text-gray-500 text-sm line-through">{formattedOld}</p>
+          )}
+        </div>
+      )}
     </div>
   </a>
 
@@ -252,10 +265,36 @@ if (imagesGlob[imagePath1]) {
         </>
       )}
 
+      {pack ? (
+        <div class="flex gap-2">
+          <button
+            class="btn-primary add-to-cart-quick flex-1 font-bold flex items-center justify-center gap-2 py-2 px-2 text-sm"
+            data-product={cartProduct}
+            data-qty={pack.unidades}
+            aria-label={`Agregar ${pack.nombre} de ${name}`}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+            {packLabel}
+          </button>
+          <button
+            class="btn-secondary add-to-cart-quick flex-1 font-bold flex items-center justify-center gap-2 py-2 px-2 text-sm"
+            data-product={cartProduct}
+            data-qty="1"
+            aria-label={`Agregar una unidad de ${name}`}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+            Unidad
+          </button>
+        </div>
+      ) : (
       <div class="flex gap-2">
         <button
           class={`btn-primary add-to-cart-quick flex-1 font-bold flex items-center justify-center gap-3 ${is_featured ? 'py-3 text-lg' : 'py-2 text-sm'}`}
-          data-product={JSON.stringify({id, name, price, image_url: optimizedImageUrlForCart, has_sizes})}
+          data-product={cartProduct}
         >
           <svg xmlns="http://www.w3.org/2000/svg" class={`${is_featured ? 'h-5 w-5' : 'h-4 w-4'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
@@ -263,6 +302,7 @@ if (imagesGlob[imagePath1]) {
           Comprar
         </button>
       </div>
+      )}
       <p class="quick-add-color-error text-red-700 text-xs hidden text-center mt-1">⚠️ Seleccioná un color</p>
       <p class="quick-add-error text-red-700 text-xs hidden text-center mt-1">⚠️ Seleccioná un talle</p>
     </div>
@@ -406,14 +446,19 @@ if (imagesGlob[imagePath1]) {
            size = select.value;
         }
 
-        addFn({
-          productId: product.id,
-          name: product.name,
-          size: size as any,
-          color: color || undefined,
-          price: product.price,
-          image: button.dataset.selectedImg || product.image_url || '/images/parte de frente de la remera.webp',
-        });
+        // Par / Unidad: data-qty indica cuántas unidades agrega el botón.
+        const qty = Math.max(1, parseInt(button.dataset.qty || '1', 10));
+        for (let i = 0; i < qty; i++) {
+          addFn({
+            productId: product.id,
+            name: product.name,
+            size: size as any,
+            color: color || undefined,
+            price: product.price,
+            image: button.dataset.selectedImg || product.image_url || '/images/parte de frente de la remera.webp',
+            pack: product.pack ?? null,
+          });
+        }
         
         const err = card.querySelector('.quick-add-error');
         if (err) err.classList.add('hidden');
