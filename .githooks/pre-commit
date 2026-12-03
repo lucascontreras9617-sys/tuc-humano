@@ -1,0 +1,18 @@
+#!/bin/sh
+# Bloquea commits que contengan secretos (claves, tokens) usando gitleaks.
+# Se activa con: git config core.hooksPath .githooks (lo hace `npm install`).
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "⚠️  gitleaks no está instalado: no se revisaron secretos en este commit."
+  echo "   Instalalo desde https://github.com/gitleaks/gitleaks#installing"
+  exit 0
+fi
+
+gitleaks git --pre-commit --staged --redact --no-banner --config .gitleaks.toml
+status=$?
+if [ $status -ne 0 ]; then
+  echo ""
+  echo "❌ Commit bloqueado: gitleaks encontró posibles secretos en los cambios."
+  echo "   Sacalos del commit (usá .env, que está en .gitignore) y volvé a intentar."
+fi
+exit $status
