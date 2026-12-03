@@ -41,7 +41,8 @@ Fuera de alcance por ahora: guardar pedidos en la base (datos de clientes).
 
 | Fase | Rama | Contenido | Estado |
 |---|---|---|---|
-| 0 | `chore/fase-0-base-repo` | Orden del repo, scripts, data/, gitleaks | ✅ Terminada, PR abierto |
+| 0 | `chore/fase-0-base-repo` | Orden del repo, scripts, data/, gitleaks, Node 26 | ✅ Terminada, PR #1 abierto (revisión manual del diseño pendiente) |
+| 0.5 | — | Astro 4 → 7 y `@astrojs/vercel` 7 → 12 en un PR propio, siguiendo las guías de migración oficiales **versión por versión** (4→5→6→7). Borrar el parche `scripts/fix-vercel-runtime.mjs`. `npm audit` sin vulnerabilidades altas ni críticas. Decidir con un ADR: cotizador de envío en el navegador y sitio 100 % estático (opción B) o mantener la función | Pendiente — empieza después de mergear el PR #1 y antes de la Fase 1 |
 | 1 | — | Base como código: `supabase link` + `db pull`, `seed.sql` (todos los productos, precios de producción), RLS documentada, tipos generados | Pendiente |
 | 2 | — | Sitio lee de Supabase en el build, Zod, sin catálogo duplicado ni placeholder, secret key solo en servidor, revisión de endpoints, lista de variables para Vercel | Pendiente |
 | 3 | — | Deploy hook de Vercel; mitigación de la pausa del plan free de Supabase | Pendiente |
@@ -58,6 +59,15 @@ Fuera de alcance por ahora: guardar pedidos en la base (datos de clientes).
 - gitleaks 8.30.1 en `~/.local/bin`; hook en `.githooks/pre-commit`, activado por
   `npm install` (script `prepare`). Config en `.gitleaks.toml` con regla propia
   para `sb_secret_…`.
+- Node 26: `engines.node: "26.x"` y `.nvmrc`. El panel de Vercel también quedó en
+  26.x (antes 20.x, dado de baja: todos los deploys fallaban).
+- ⚠️ **Parche temporal `scripts/fix-vercel-runtime.mjs`** (corre dentro de
+  `npm run build`): `@astrojs/vercel` 7.8.2 solo conoce Node 18/20 y escribe
+  `runtime: nodejs18.x` en la función; el script lo reescribe con la versión de
+  Node del build y falla si no es 22/24/26 o si no encuentra funciones. Tapa que
+  el adapter está desactualizado. **Se borra en la Fase 0.5.**
+- `prepare` es `git config core.hooksPath .githooks || true` para no romper el
+  install en Vercel/CI (sin carpeta .git).
 - Variables en `.env`: `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY`
   (publishable, `sb_publishable_…`), `SUPABASE_SERVICE_ROLE_KEY` (secret,
   `sb_secret_…`), más `PUBLIC_SITE_URL`, `PUBLIC_WHATSAPP_NUMBER`,
@@ -74,8 +84,16 @@ que escanear solo los commits del PR (o usar un baseline).
 
 ## Pendientes y hallazgos anotados para fases siguientes
 
-- `NUEVA REMERA/` (2 PNG de 1,5 MB de la remera Argentina Humana, trackeados, sin
-  uso en el código): decisión pendiente del autor.
+- 🔴 **Prioridad Fase 4:** una variante generada de `libro_argentina_humana` pasa de
+  413 kB a **7,3 MB** (PNG de fallback). Revisar formatos/anchos en `<Picture>`.
+  Además, sin caché el build regenera 207 variantes y tarda ~17 min.
+- npm 11.21 (Node 26) bloquea por defecto los install scripts de `esbuild` y
+  `sharp` (`allowScripts`); funcionan igual por binarios precompilados, pero el
+  aviso aparece. Evaluar en Fase 0.5/4.
+- `/api/shipping-calculator` asume `item.name` en cada ítem: un body mal formado
+  da 500 en vez de 400 (revisar en Fase 2).
+- `NUEVA REMERA/` se sacó del repo (`git rm --cached`); si se usan las fotos, van
+  optimizadas en un PR propio.
 - `schema.sql`, `update-database.sql`, `supabase_products.csv`: se reemplazan en
   la Fase 1 por migraciones y `seed.sql`.
 - La base y el código difieren en textos (p. ej. nombre de los aritos). Para el
@@ -84,7 +102,7 @@ que escanear solo los commits del PR (o usar un baseline).
   dependencias; Astro 4 está desactualizado. Evaluar en Fase 4.
 - El build avisa un chunk > 500 kB: `localidadesArgentina.ts` (1,1 MB) se envía
   entero al navegador con el carrito.
-- Vercel usa Node 18 (fin de soporte) como runtime: fijar versión de Node.
+- (Resuelto en Fase 0 con parche temporal; solución real en Fase 0.5) runtime de Vercel en Node 18.
 - La portada muestra "Mercado Pago Protegido" aunque no se usa Mercado Pago.
 - `src/lib/supabase.ts`: `getProductBySlug`, `getProductStock` y `Order` sin uso.
 - Mencionado en los objetivos pero inexistente en el código actual:
