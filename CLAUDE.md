@@ -48,7 +48,7 @@ Fuera de alcance por ahora: guardar pedidos en la base (datos de clientes).
 | Fase | Rama | Contenido | Estado |
 |---|---|---|---|
 | 0 | `chore/fase-0-base-repo` | Orden del repo, scripts, data/, gitleaks, Node 26 | ✅ Mergeada (PR #1, `03c158b`); producción verificada |
-| 0.5 | `chore/fase-0.5-astro-7` | Astro 4 → 7 y `@astrojs/vercel` 7 → 12, siguiendo las guías de migración oficiales **versión por versión** (4→5→6→7). Tailwind 3 vía PostCSS (Tailwind 4: opcional, más adelante). Borrar el parche `scripts/fix-vercel-runtime.mjs`. `npm audit` sin vulnerabilidades altas ni críticas. **Sin arreglar hallazgos**: las diferencias en las capturas solo pueden venir de la migración | 🚧 En curso |
+| 0.5 | `chore/fase-0.5-astro-7` | Astro 4 → 7 y `@astrojs/vercel` 7 → 12, siguiendo las guías de migración oficiales **versión por versión** (4→5→6→7). Tailwind 3 vía PostCSS (Tailwind 4: opcional, más adelante). Borrar el parche `scripts/fix-vercel-runtime.mjs`. `npm audit` sin vulnerabilidades altas ni críticas. **Sin arreglar hallazgos**: las diferencias en las capturas solo pueden venir de la migración | 🚧 En curso: hechos Astro 5 (`87de9e3`), Tailwind vía PostCSS (`9ae9342`), Astro 6 (`e7b454b`), Astro 7.4.13 + adapter 11.0.22 (`b586502`), npm audit (`a338814`). Pendiente: adapter 12 + borrar parche (decisión del autor: la 12.0.0 salió el 01/12/2026) |
 | ↳ | | **Línea de base visual de la Fase 0.5: `~/tuc-humano-baseline/`** (fuera del repo, no se commitea; ver su README). `bash ~/tuc-humano-baseline/tools/run-check.sh <astro5\|astro6\|astro7>` hace build con Node 26, 16 capturas, comparación píxel a píxel, texto/head, sitemap y los 6 casos del cotizador. Node 26.14.0 durable en `~/.local/share/node-v26.14.0-linux-x64` (el Node del sistema es 24). Al cerrar cada versión: resumen corto (build, capturas cambiadas /16 con diff, head/texto/sitemap, cotizador); si algo visual no se puede explicar, frenar y consultar | |
 | 0.6 | — | PR aparte: ADR `docs/adr/0003-cotizador-de-envio.md` + implementación de la opción B (cotizador en el navegador, sitio 100 % estático, sin función ni adapter). **B aprobada en principio.** El ADR debe decir: si en el futuro se guardan pedidos del lado del servidor, el servidor recalcula el envío y no confía en el monto del navegador | Pendiente |
 | 0.7 | — | PR "fixes de checkout": hallazgos 1–4 de la revisión manual (ver abajo) | Pendiente |
@@ -126,8 +126,17 @@ que escanear solo los commits del PR (o usar un baseline).
   la Fase 1 por migraciones y `seed.sql`.
 - La base y el código difieren en textos (p. ej. nombre de los aritos). Para el
   seed se toman los valores que hoy se ven en producción (el código).
-- `npm audit`: 20 vulnerabilidades previas (2 críticas, 13 altas) en
-  dependencias; Astro 4 está desactualizado. Evaluar en Fase 4.
+- `npm audit` (Fase 0.5): de 20 (2 críticas, 13 altas) a **1 alta**: `tar` 7.x,
+  que llega por `@astrojs/vercel` → `@vercel/nft` → `@mapbox/node-pre-gyp`.
+  Todo `tar` 7.x es vulnerable; el arreglo solo existe en `tar` 8.x (major,
+  ESM-only, publicado el 28/11/2026) y node-pre-gyp fija la serie 7. Riesgo
+  real bajo: es una dependencia de build, nft solo usa la búsqueda de binarios
+  de node-pre-gyp y nunca extrae tarballs (la falla está en la extracción). El
+  adapter 12 tiene el mismo árbol. Desaparece con la opción B (Fase 0.6), que
+  elimina el adapter. `path-to-regexp` se resolvió con un `overrides` a 6.3.0.
+- Diferencia visual conocida desde Astro 5: `home.desktop` difiere en 180 px
+  (0,002 %) en la foto del arito por la recodificación AVIF de sharp
+  0.33.5 → 0.34.5. Explicada, no es un cambio de diseño.
 - El build avisa un chunk > 500 kB: `localidadesArgentina.ts` (1,1 MB) se envía
   entero al navegador con el carrito.
 - (Resuelto en Fase 0 con parche temporal; solución real en Fase 0.5) runtime de Vercel en Node 18.
