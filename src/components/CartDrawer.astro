@@ -484,10 +484,16 @@
       updateTotalUI();
     }
 
+    // Compara localidades sin distinguir mayúsculas, tildes ni espacios repetidos:
+    // "San Miguel de Tucumán" coincide con "San Miguel De Tucuman" de los datos.
+    function normalizarLocalidad(texto: string) {
+      return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+    }
+
     function getSelectedLocalityOption() {
-      const val = localidadInput.value.trim().toLowerCase();
+      const val = normalizarLocalidad(localidadInput.value);
       const options = Array.from(localidadesDatalist.options);
-      return options.find(opt => opt.value.toLowerCase() === val);
+      return options.find(opt => normalizarLocalidad(opt.value) === val);
     }
 
     // --- LOCALIDAD SELECTOR LOGIC ---
@@ -536,7 +542,13 @@
       validateForm();
     });
 
-    function handleLocalidadInput() {
+    // Hallazgo 1: mientras la persona escribe ('input' tecleado) no se reescribe el
+    // texto ni se mueve el foco; si no, "San Miguel" coincidía a mitad de
+    // "San Miguel de Tucumán", el foco saltaba al CP y el resto se perdía.
+    // La selección se confirma al elegir de la lista o al salir del campo.
+    function handleLocalidadInput(event: Event) {
+      const inputType = (event as InputEvent).inputType;
+      const confirmada = event.type === 'change' || inputType === 'insertReplacementText' || inputType === undefined;
       const matchedOpt = getSelectedLocalityOption();
       
       const cpError = document.getElementById('cp-error');
@@ -544,18 +556,20 @@
       cpInput.classList.remove('border-red-500', 'focus:ring-red-500', 'text-red-700', 'bg-red-50');
 
       if (matchedOpt) {
-        // Encontró una localidad de la lista
-        if (localidadInput.value !== matchedOpt.value) {
+        // Coincide con una localidad de la lista
+        cpInput.disabled = false;
+        const esOtraLocalidad = localidadInput.dataset.lastSelected !== matchedOpt.value;
+
+        if (confirmada && localidadInput.value !== matchedOpt.value) {
           localidadInput.value = matchedOpt.value;
         }
-        
-        cpInput.disabled = false;
-        
-        // Solo vaciar el CP si cambiaron a una localidad distinta de la última válida seleccionada
-        if (localidadInput.dataset.lastSelected !== matchedOpt.value) {
+        // Solo vaciar el CP si cambiaron a una localidad distinta de la última válida
+        if (esOtraLocalidad) {
           cpInput.value = '';
-          cpInput.focus();
           localidadInput.dataset.lastSelected = matchedOpt.value;
+        }
+        if (confirmada && esOtraLocalidad) {
+          cpInput.focus();
         }
       } else {
         // Aún no coincide con ninguna localidad de la lista
