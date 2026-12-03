@@ -17,14 +17,14 @@
     "generate:data": "npm run generate:localidades && npm run generate:tarifas"
   },
   "dependencies": {
-    "@astrojs/sitemap": "^3.6.0",
-    "@astrojs/vercel": "^9.0.5",
+    "@astrojs/sitemap": "^3.7.6",
+    "@astrojs/vercel": "^10.0.8",
     "@fontsource-variable/inter": "^5.2.8",
     "@fontsource-variable/space-grotesk": "^5.2.10",
     "@fontsource/anton": "^5.2.7",
     "@nanostores/persistent": "^0.10.2",
     "@supabase/supabase-js": "^2.105.1",
-    "astro": "^5.18.2",
+    "astro": "^6.4.8",
     "dotenv": "^17.4.2",
     "nanostores": "^0.10.3"
   },
