@@ -15,6 +15,9 @@ export interface Pack {
   /** Nombre del paquete en singular y plural, en minúsculas ("par" / "pares"). */
   nombre: string;
   nombrePlural: string;
+  /** Nombre de cada unidad en singular y plural ("arito" / "aritos"). */
+  unidad: string;
+  unidadPlural: string;
 }
 
 export interface LineaConPrecio {
@@ -28,6 +31,20 @@ export interface LineaConPrecio {
 export function desglose({ quantity, pack }: LineaConPrecio): { paquetes: number; sueltas: number } {
   if (!pack || pack.unidades < 2) return { paquetes: 0, sueltas: quantity };
   return { paquetes: Math.floor(quantity / pack.unidades), sueltas: quantity % pack.unidades };
+}
+
+/**
+ * Describe la cantidad de una línea con pack para el pedido:
+ * 3 aritos → "1 par + 1 unidad (3 aritos)". Sin pack, devuelve null.
+ */
+export function describirCantidad(linea: LineaConPrecio): string | null {
+  const { pack, quantity } = linea;
+  if (!pack) return null;
+  const { paquetes, sueltas } = desglose(linea);
+  const partes: string[] = [];
+  if (paquetes > 0) partes.push(`${paquetes} ${paquetes === 1 ? pack.nombre : pack.nombrePlural}`);
+  if (sueltas > 0) partes.push(`${sueltas} ${sueltas === 1 ? 'unidad' : 'unidades'}`);
+  return `${partes.join(' + ')} (${quantity} ${quantity === 1 ? pack.unidad : pack.unidadPlural})`;
 }
 
 /** Total de una línea: paquetes completos a precio de paquete + sueltas a precio unitario. */

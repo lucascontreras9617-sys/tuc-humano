@@ -216,7 +216,7 @@
   import { cartItems, cartSubtotal, cartOpen, closeCart, removeFromCart, updateQuantity, clearCart } from '../lib/cart';
   import { LOCALIDADES_POR_PROVINCIA } from '../lib/localidadesArgentina';
   import { cotizarEnvio, type OpcionEnvio } from '../lib/shippingCalculator';
-  import { desglose, totalLinea } from '../lib/pricing';
+  import { describirCantidad, desglose, totalLinea } from '../lib/pricing';
   import { linkWhatsApp } from '../lib/whatsapp';
 
   document.addEventListener('astro:page-load', () => {
@@ -783,8 +783,16 @@
       let productsText = '';
       items.forEach(item => {
         const lineTotal = totalLinea(item);
-        const colorText = item.color ? ` - Color: ${item.color}` : '';
-        productsText += `- ${item.quantity}x ${item.name} (Talle: ${item.size}${colorText}) - ${formatPrice(lineTotal)}\n`;
+        // Hallazgo 13: con pack, cuántos paquetes y sueltas ("1 par + 1 unidad (3 aritos)");
+        // el talle solo aparece en productos con talles.
+        const cantidadConPack = describirCantidad(item);
+        if (cantidadConPack) {
+          productsText += `- ${item.name} — ${cantidadConPack} - ${formatPrice(lineTotal)}\n`;
+        } else {
+          const detalles = [item.size !== 'UNICO' ? `Talle: ${item.size}` : '', item.color ? `Color: ${item.color}` : ''].filter(Boolean);
+          const detallesText = detalles.length ? ` (${detalles.join(' - ')})` : '';
+          productsText += `- ${item.quantity}x ${item.name}${detallesText} - ${formatPrice(lineTotal)}\n`;
+        }
       });
 
       const subtotal = cartSubtotal.get();

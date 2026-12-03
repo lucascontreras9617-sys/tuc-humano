@@ -204,7 +204,7 @@ export const FALLBACK_PRODUCTS: Product[] = [
     stock_s: 0, stock_m: 0, stock_l: 0, stock_xl: 0, stock_unico: 60,
     has_sizes: false, active: true,
     // El par sale más barato que dos unidades sueltas.
-    pack: { unidades: 2, precio: 23000.00, nombre: 'par', nombrePlural: 'pares' }
+    pack: { unidades: 2, precio: 23000.00, nombre: 'par', nombrePlural: 'pares', unidad: 'arito', unidadPlural: 'aritos' }
   },
   {
     id: 'prod-6',

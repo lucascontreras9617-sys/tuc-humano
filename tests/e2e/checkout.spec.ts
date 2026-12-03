@@ -2,6 +2,11 @@
 import { test, expect } from '@playwright/test';
 import { REMERA, abrirPaso2, completarDatos, conCarrito, elegirDestino, precio } from './helpers';
 
+/** U+FFFD: lo que quedaba en lugar de cada emoji con la redirección de wa.me. */
+const CARACTER_DE_REEMPLAZO = String.fromCodePoint(0xfffd);
+/** Intl.NumberFormat es-AR separa "$" del número con un espacio duro (U+00A0). */
+const sinEspacioDuro = (texto: string) => texto.replaceAll(String.fromCodePoint(0xa0), ' ');
+
 test.describe('checkout', () => {
   test.beforeEach(async ({ page }) => {
     await conCarrito(page, [REMERA]);
@@ -74,6 +79,30 @@ test.describe('checkout', () => {
     const texto = url.searchParams.get('text') ?? '';
     expect(texto).toContain('📝 DETALLE DEL PEDIDO');
     expect(texto).toContain('💰 TOTAL A PAGAR');
-    expect(texto).not.toContain('�');
+    expect(texto).not.toContain(CARACTER_DE_REEMPLAZO);
+    // Los productos con talle lo siguen mostrando (hallazgo 13).
+    expect(sinEspacioDuro(texto)).toContain('- 1x Remera Oversize de Resistencia | Tuc-Humano (Talle: M) - $ 30.000');
   });
+});
+
+test('hallazgo 13: el pedido de WhatsApp detalla pares y sueltos, sin talle en los aritos', async ({ page }) => {
+  await page.route('https://api.whatsapp.com/**', (route) => route.fulfill({ status: 200, body: 'ok' }));
+  await page.goto('/producto/aritos-alpaca-con-pasador-de-plata/');
+  await page.getByRole('button', { name: 'Comprar par' }).click();
+  await page.click('#cart-close-btn');
+  await page.getByRole('button', { name: 'Comprar unidad' }).click();
+
+  await page.click('#go-to-step-2');
+  await completarDatos(page);
+  await elegirDestino(page, 'Ciudad Autónoma de Buenos Aires', 'CABA - Palermo', '1425');
+  await page.locator('input[name="shipping_method"]').first().check();
+
+  const [request] = await Promise.all([
+    page.waitForRequest((r) => r.url().startsWith('https://api.whatsapp.com/send')),
+    page.click('#checkout-btn'),
+  ]);
+  const texto = sinEspacioDuro(new URL(request.url()).searchParams.get('text') ?? '');
+  expect(texto).toContain('- Arito de Alpaca Pañuelo de la Memoria | Tuc-Humano — 1 par + 1 unidad (3 aritos) - $ 38.000');
+  expect(texto).not.toContain('UNICO');
+  expect(texto).not.toContain('Talle');
 });
