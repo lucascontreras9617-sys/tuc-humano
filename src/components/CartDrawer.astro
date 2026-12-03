@@ -1,6 +1,17 @@
 ---
 // Cart Drawer - side panel
+import { getProducts } from '../lib/supabase';
+
+// Packs del catálogo (productId → pack), generados en el build: el script los usa
+// para migrar carritos guardados antes de que los ítems guardaran su pack.
+const packsDelCatalogo = Object.fromEntries(
+  (await getProducts()).filter((p) => p.pack).map((p) => [p.id, p.pack]),
+);
+// JSON dentro de <script>: escapar "<" para que ningún texto pueda cerrar la etiqueta.
+const packsJson = JSON.stringify(packsDelCatalogo).replace(/</g, '\\u003c');
 ---
+
+<script type="application/json" id="catalogo-packs" set:html={packsJson}></script>
 
 <!-- Overlay -->
 <div
@@ -15,7 +26,7 @@
   aria-modal="false"
   aria-hidden="true"
   aria-labelledby="cart-title"
-  class="fixed top-0 right-0 z-50 flex h-full w-full max-w-md translate-x-full flex-col border-l-4 border-black bg-white shadow-[-8px_0_0_var(--ink)]
+  class="fixed top-0 right-0 z-50 flex h-full w-full max-w-md translate-x-[calc(100%+8px)] flex-col border-l-4 border-black bg-white shadow-[-8px_0_0_var(--ink)]
          transform transition-transform duration-200 ease-out"
 >
   <!-- Header General -->
@@ -175,6 +186,9 @@
         <p class="mb-3 flex items-center justify-between font-technical text-xs font-bold uppercase tracking-wider text-celeste-800">
           <span>Opciones de Envío</span>
         </p>
+        <p id="shipping-error" role="alert" class="mb-3 hidden border-2 border-red-700 bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">
+          Elegí una opción de envío para continuar.
+        </p>
         <div id="shipping-options-container" class="space-y-2">
           <!-- Opciones inyectadas vía JS -->
         </div>
@@ -210,11 +224,17 @@
 </aside>
 
 <script>
-  import { cartItems, cartSubtotal, cartOpen, closeCart, removeFromCart, updateQuantity, clearCart } from '../lib/cart';
+  import { cartItems, cartSubtotal, cartOpen, closeCart, removeFromCart, updateQuantity, clearCart, migrarCarrito } from '../lib/cart';
   import { LOCALIDADES_POR_PROVINCIA } from '../lib/localidadesArgentina';
   import { cotizarEnvio, type OpcionEnvio } from '../lib/shippingCalculator';
+  import { describirCantidad, desglose, totalLinea } from '../lib/pricing';
+  import { linkWhatsApp } from '../lib/whatsapp';
 
   document.addEventListener('astro:page-load', () => {
+    // Carritos guardados antes de la Fase 0.7: completar el pack desde el catálogo.
+    const packsEl = document.getElementById('catalogo-packs');
+    if (packsEl?.textContent) migrarCarrito(JSON.parse(packsEl.textContent));
+
     const drawer = document.getElementById('cart-drawer');
     const overlay = document.getElementById('cart-overlay');
     const closeBtn = document.getElementById('cart-close-btn');
@@ -239,6 +259,7 @@
     const cpInput = document.getElementById('cp-input') as HTMLInputElement;
     const shippingWrapper = document.getElementById('shipping-options-wrapper')!;
     const shippingContainer = document.getElementById('shipping-options-container')!;
+    const shippingError = document.getElementById('shipping-error')!;
     const subtotalEl2 = document.getElementById('cart-subtotal-2')!;
     const shippingCostEl = document.getElementById('cart-shipping-cost')!;
     const finalTotalEl = document.getElementById('cart-total-final')!;
@@ -255,12 +276,12 @@
 
     // --- DRAWER TOGGLE ---
     function openDrawer() {
-      if (drawer!.classList.contains('translate-x-full')) {
+      if (drawer!.classList.contains('translate-x-[calc(100%+8px)]')) {
         previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       }
       drawer!.setAttribute('aria-hidden', 'false');
       drawer!.setAttribute('aria-modal', 'true');
-      drawer!.classList.remove('translate-x-full');
+      drawer!.classList.remove('translate-x-[calc(100%+8px)]');
       overlay!.classList.remove('hidden');
       setTimeout(() => overlay!.classList.remove('opacity-0'), 10);
       document.body.style.overflow = 'hidden';
@@ -272,7 +293,7 @@
       previousFocus = null;
       drawer!.setAttribute('aria-hidden', 'true');
       drawer!.setAttribute('aria-modal', 'false');
-      drawer!.classList.add('translate-x-full');
+      drawer!.classList.add('translate-x-[calc(100%+8px)]');
       overlay!.classList.add('opacity-0');
       setTimeout(() => {
         overlay!.classList.add('hidden');
@@ -291,7 +312,7 @@
     closeBtn.addEventListener('click', closeDrawer);
     overlay.addEventListener('click', closeDrawer);
     document.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape' || drawer!.classList.contains('translate-x-full')) return;
+      if (event.key !== 'Escape' || drawer!.classList.contains('translate-x-[calc(100%+8px)]')) return;
       event.preventDefault();
       closeDrawer();
     });
@@ -321,18 +342,15 @@
       }
 
       items.forEach((item) => {
-        const lineTotal = item.productId === 'prod-5' 
-          ? Math.floor(item.quantity / 2) * 23000 + (item.quantity % 2) * 15000 
-          : item.price * item.quantity;
+        const lineTotal = totalLinea(item);
 
-        const isAritos = item.productId === 'prod-5';
-        const pairs = Math.floor(item.quantity / 2);
-        const singles = item.quantity % 2;
+        // Detalle del precio por paquete (p. ej. "1 par × $ 23.000 + 1 unit. × $ 15.000").
         let pricingHint = '';
-        if (isAritos && item.quantity > 1) {
+        if (item.pack && item.quantity > 1) {
+          const { paquetes, sueltas } = desglose(item);
           const parts = [];
-          if (pairs > 0) parts.push(`${pairs} par${pairs > 1 ? 'es' : ''} × $23.000`);
-          if (singles > 0) parts.push(`${singles} unit. × $15.000`);
+          if (paquetes > 0) parts.push(`${paquetes} ${paquetes > 1 ? item.pack.nombrePlural : item.pack.nombre} × ${formatPrice(item.pack.precio)}`);
+          if (sueltas > 0) parts.push(`${sueltas} unit. × ${formatPrice(item.price)}`);
           pricingHint = `<p class="text-[10px] text-celeste-500 font-technical mt-0.5">${parts.join(' + ')}</p>`;
         }
 
@@ -401,7 +419,10 @@
       const sub = cartSubtotal.get();
       subtotalEl1.textContent = formatPrice(sub);
       subtotalEl2.textContent = formatPrice(sub);
-      shippingCostEl.textContent = shippingCost === 0 ? (selectedShippingMethod ? 'Gratis' : '$0') : formatPrice(shippingCost);
+      // Hallazgo 3: sin una opción elegida, el envío está "A elegir" (no $0 ni Gratis).
+      shippingCostEl.textContent = !selectedShippingMethod
+        ? 'A elegir'
+        : shippingCost === 0 ? 'Gratis' : formatPrice(shippingCost);
       finalTotalEl.textContent = formatPrice(sub + shippingCost);
     }
     const unsubSub = cartSubtotal.subscribe(updateTotalUI);
@@ -412,12 +433,17 @@
       const input = e.currentTarget as HTMLInputElement;
       shippingCost = Number(input.value);
       selectedShippingMethod = input.dataset.name || 'Envío';
+      shippingError.classList.add('hidden');
       updateTotalUI();
       validateForm();
     }
 
+    // Decisión B + hallazgo 12: no se preselecciona ninguna opción. Al recalcular
+    // (p. ej. al cambiar la cantidad) se conserva la elegida si sigue disponible,
+    // con su precio actualizado; si ya no existe, vuelve a "A elegir".
     function injectShippingOptions(options: OpcionEnvio[]) {
       shippingContainer.innerHTML = '';
+      const elegidaAntes = selectedShippingMethod;
 
       const isTucuman = provinciaSelect.value === 'Tucumán' || cpInput.value.startsWith('40') || cpInput.value.startsWith('41');
       let finalOptions: OpcionEnvio[] = [...options];
@@ -430,12 +456,12 @@
         });
       }
 
-      finalOptions.forEach((opt, idx) => {
-        const isChecked = idx === 0;
-        if (isChecked) {
-          shippingCost = opt.precio;
-          selectedShippingMethod = opt.nombre;
-        }
+      const elegida = finalOptions.find((opt) => opt.nombre === elegidaAntes);
+      shippingCost = elegida ? elegida.precio : 0;
+      selectedShippingMethod = elegida ? elegida.nombre : '';
+
+      finalOptions.forEach((opt) => {
+        const isChecked = opt === elegida;
         
         const el = document.createElement('label');
         el.className = 'flex items-start gap-3 p-3 bg-white rounded-lg border border-celeste-100 cursor-pointer hover:border-celeste-300 transition-colors';
@@ -486,10 +512,16 @@
       updateTotalUI();
     }
 
+    // Compara localidades sin distinguir mayúsculas, tildes ni espacios repetidos:
+    // "San Miguel de Tucumán" coincide con "San Miguel De Tucuman" de los datos.
+    function normalizarLocalidad(texto: string) {
+      return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+    }
+
     function getSelectedLocalityOption() {
-      const val = localidadInput.value.trim().toLowerCase();
+      const val = normalizarLocalidad(localidadInput.value);
       const options = Array.from(localidadesDatalist.options);
-      return options.find(opt => opt.value.toLowerCase() === val);
+      return options.find(opt => normalizarLocalidad(opt.value) === val);
     }
 
     // --- LOCALIDAD SELECTOR LOGIC ---
@@ -538,7 +570,13 @@
       validateForm();
     });
 
-    function handleLocalidadInput() {
+    // Hallazgo 1: mientras la persona escribe ('input' tecleado) no se reescribe el
+    // texto ni se mueve el foco; si no, "San Miguel" coincidía a mitad de
+    // "San Miguel de Tucumán", el foco saltaba al CP y el resto se perdía.
+    // La selección se confirma al elegir de la lista o al salir del campo.
+    function handleLocalidadInput(event: Event) {
+      const inputType = (event as InputEvent).inputType;
+      const confirmada = event.type === 'change' || inputType === 'insertReplacementText' || inputType === undefined;
       const matchedOpt = getSelectedLocalityOption();
       
       const cpError = document.getElementById('cp-error');
@@ -546,18 +584,20 @@
       cpInput.classList.remove('border-red-500', 'focus:ring-red-500', 'text-red-700', 'bg-red-50');
 
       if (matchedOpt) {
-        // Encontró una localidad de la lista
-        if (localidadInput.value !== matchedOpt.value) {
+        // Coincide con una localidad de la lista
+        cpInput.disabled = false;
+        const esOtraLocalidad = localidadInput.dataset.lastSelected !== matchedOpt.value;
+
+        if (confirmada && localidadInput.value !== matchedOpt.value) {
           localidadInput.value = matchedOpt.value;
         }
-        
-        cpInput.disabled = false;
-        
-        // Solo vaciar el CP si cambiaron a una localidad distinta de la última válida seleccionada
-        if (localidadInput.dataset.lastSelected !== matchedOpt.value) {
+        // Solo vaciar el CP si cambiaron a una localidad distinta de la última válida
+        if (esOtraLocalidad) {
           cpInput.value = '';
-          cpInput.focus();
           localidadInput.dataset.lastSelected = matchedOpt.value;
+        }
+        if (confirmada && esOtraLocalidad) {
+          cpInput.focus();
         }
       } else {
         // Aún no coincide con ninguna localidad de la lista
@@ -726,9 +766,17 @@
         if (!isValidForm && formAlertBanner) formAlertBanner.classList.remove('hidden');
         
         if (!selectedShippingMethod && isValidForm) {
-          checkoutError.textContent = 'Por favor, calculá el envío con tu C.P. y seleccioná un método.';
-          checkoutError.classList.remove('hidden');
-          shippingWrapper.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const primeraOpcion = shippingContainer.querySelector<HTMLInputElement>('.shipping-radio');
+          if (primeraOpcion && !shippingWrapper.classList.contains('hidden')) {
+            // Decisión B: el error va junto a las opciones, con scroll y foco en la primera.
+            shippingError.classList.remove('hidden');
+            shippingWrapper.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            primeraOpcion.focus({ preventScroll: true });
+          } else {
+            checkoutError.textContent = 'Por favor, calculá el envío con tu C.P. y seleccioná un método.';
+            checkoutError.classList.remove('hidden');
+            shippingWrapper.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
         } else if (firstInvalidField) {
           const invalidField = firstInvalidField as HTMLElement;
           invalidField.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -749,11 +797,17 @@
       
       let productsText = '';
       items.forEach(item => {
-        const lineTotal = item.productId === 'prod-5' 
-          ? Math.floor(item.quantity / 2) * 23000 + (item.quantity % 2) * 15000 
-          : item.price * item.quantity;
-        const colorText = item.color ? ` - Color: ${item.color}` : '';
-        productsText += `- ${item.quantity}x ${item.name} (Talle: ${item.size}${colorText}) - ${formatPrice(lineTotal)}\n`;
+        const lineTotal = totalLinea(item);
+        // Hallazgo 13: con pack, cuántos paquetes y sueltas ("1 par + 1 unidad (3 aritos)");
+        // el talle solo aparece en productos con talles.
+        const cantidadConPack = describirCantidad(item);
+        if (cantidadConPack) {
+          productsText += `- ${item.name} — ${cantidadConPack} - ${formatPrice(lineTotal)}\n`;
+        } else {
+          const detalles = [item.size !== 'UNICO' ? `Talle: ${item.size}` : '', item.color ? `Color: ${item.color}` : ''].filter(Boolean);
+          const detallesText = detalles.length ? ` (${detalles.join(' - ')})` : '';
+          productsText += `- ${item.quantity}x ${item.name}${detallesText} - ${formatPrice(lineTotal)}\n`;
+        }
       });
 
       const subtotal = cartSubtotal.get();
@@ -782,7 +836,7 @@ ${fd.get('localidad')}, ${fd.get('provincia')} (CP: ${fd.get('cp')})${aclaracion
 
 ¡Espero los datos para realizar la transferencia!`;
 
-      const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
+      const waUrl = linkWhatsApp(waNumber, message);
       
       window.location.href = waUrl;
       clearCart();

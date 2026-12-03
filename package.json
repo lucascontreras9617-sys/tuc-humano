@@ -14,7 +14,8 @@
     "db:check": "node scripts/check-supabase.mjs",
     "generate:localidades": "node scripts/generate-localidades.mjs",
     "generate:tarifas": "node scripts/generate-tarifas.mjs",
-    "generate:data": "npm run generate:localidades && npm run generate:tarifas"
+    "generate:data": "npm run generate:localidades && npm run generate:tarifas",
+    "test:e2e": "astro build && playwright test"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.6",
@@ -28,6 +29,7 @@
     "nanostores": "^0.10.3"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@types/node": "^20.14.0",
     "autoprefixer": "^10.5.0",
     "postcss": "^8.5.12",

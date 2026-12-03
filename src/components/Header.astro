@@ -26,10 +26,10 @@ const isTienda = pathname.startsWith('/tienda');
 
       <!-- Nav Desktop -->
       <nav class="hidden md:flex items-center gap-8 h-full">
-        <a href="/" aria-current={isHome ? 'page' : undefined} class={`nav-link min-w-[44px] justify-center font-technical uppercase tracking-widest text-xs font-bold hover:text-celeste-700 hover:border-black transition-colors h-16 flex items-center border-b-4 ${isHome ? 'border-black text-celeste-700' : 'border-transparent text-black'}`}>INICIO</a>
-        <a href="/tienda" aria-current={isTienda ? 'page' : undefined} class={`nav-link min-w-[44px] justify-center font-technical uppercase tracking-widest text-xs font-bold hover:text-celeste-700 hover:border-black transition-colors h-16 flex items-center border-b-4 ${isTienda ? 'border-black text-celeste-700' : 'border-transparent text-black'}`}>TIENDA</a>
-        <a href="/#lookbook" class="nav-link font-technical uppercase tracking-widest text-xs font-bold text-black hover:text-celeste-700 hover:border-black transition-colors h-16 flex items-center border-b-4 border-transparent">LA REMERA EN ACCIÓN</a>
-        <a href="/#valores" class="nav-link font-technical uppercase tracking-widest text-xs font-bold text-black hover:text-celeste-700 hover:border-black transition-colors h-16 flex items-center border-b-4 border-transparent">NOSOTROS</a>
+        <a href="/" data-nav="inicio" data-nav-style="desktop" aria-current={isHome ? 'page' : undefined} class={`nav-link min-w-[44px] justify-center font-technical uppercase tracking-widest text-xs font-bold hover:text-celeste-700 hover:border-black transition-colors h-16 flex items-center border-b-4 ${isHome ? 'border-black text-celeste-700' : 'border-transparent text-black'}`}>INICIO</a>
+        <a href="/tienda" data-nav="tienda" data-nav-style="desktop" aria-current={isTienda ? 'page' : undefined} class={`nav-link min-w-[44px] justify-center font-technical uppercase tracking-widest text-xs font-bold hover:text-celeste-700 hover:border-black transition-colors h-16 flex items-center border-b-4 ${isTienda ? 'border-black text-celeste-700' : 'border-transparent text-black'}`}>TIENDA</a>
+        <a href="/#lookbook" data-nav="lookbook" data-nav-style="desktop" class="nav-link font-technical uppercase tracking-widest text-xs font-bold text-black hover:text-celeste-700 hover:border-black transition-colors h-16 flex items-center border-b-4 border-transparent">LA REMERA EN ACCIÓN</a>
+        <a href="/#valores" data-nav="valores" data-nav-style="desktop" class="nav-link font-technical uppercase tracking-widest text-xs font-bold text-black hover:text-celeste-700 hover:border-black transition-colors h-16 flex items-center border-b-4 border-transparent">NOSOTROS</a>
       </nav>
 
       <!-- Carrito + Menu mobile -->
@@ -73,10 +73,10 @@ const isTienda = pathname.startsWith('/tienda');
     <!-- Mobile Menu -->
     <div id="mobile-menu" class="md:hidden hidden pb-4 border-t-4 border-black mt-2 pt-4">
       <nav class="flex flex-col gap-2">
-        <a href="/" aria-current={isHome ? 'page' : undefined} class={`font-technical uppercase tracking-widest text-sm font-bold hover:text-celeste-700 hover:bg-gray-50 hover:border-black transition-colors px-4 py-3 border-l-4 ${isHome ? 'text-celeste-700 bg-celeste-50 border-celeste-700' : 'text-black border-transparent'}`}>INICIO</a>
-        <a href="/tienda" aria-current={isTienda ? 'page' : undefined} class={`font-technical uppercase tracking-widest text-sm font-bold hover:text-celeste-700 hover:bg-gray-50 hover:border-black transition-colors px-4 py-3 border-l-4 ${isTienda ? 'text-celeste-700 bg-celeste-50 border-celeste-700' : 'text-black border-transparent'}`}>TIENDA</a>
-        <a href="/#lookbook" class="font-technical uppercase tracking-widest text-sm font-bold text-black hover:text-celeste-700 hover:bg-gray-50 hover:border-black transition-colors px-4 py-3 border-l-4 border-transparent">LA REMERA EN ACCIÓN</a>
-        <a href="/#valores" class="font-technical uppercase tracking-widest text-sm font-bold text-black hover:text-celeste-700 hover:bg-gray-50 hover:border-black transition-colors px-4 py-3 border-l-4 border-transparent">NOSOTROS</a>
+        <a href="/" data-nav="inicio" data-nav-style="mobile" aria-current={isHome ? 'page' : undefined} class={`font-technical uppercase tracking-widest text-sm font-bold hover:text-celeste-700 hover:bg-gray-50 hover:border-black transition-colors px-4 py-3 border-l-4 ${isHome ? 'text-celeste-700 bg-celeste-50 border-celeste-700' : 'text-black border-transparent'}`}>INICIO</a>
+        <a href="/tienda" data-nav="tienda" data-nav-style="mobile" aria-current={isTienda ? 'page' : undefined} class={`font-technical uppercase tracking-widest text-sm font-bold hover:text-celeste-700 hover:bg-gray-50 hover:border-black transition-colors px-4 py-3 border-l-4 ${isTienda ? 'text-celeste-700 bg-celeste-50 border-celeste-700' : 'text-black border-transparent'}`}>TIENDA</a>
+        <a href="/#lookbook" data-nav="lookbook" data-nav-style="mobile" class="font-technical uppercase tracking-widest text-sm font-bold text-black hover:text-celeste-700 hover:bg-gray-50 hover:border-black transition-colors px-4 py-3 border-l-4 border-transparent">LA REMERA EN ACCIÓN</a>
+        <a href="/#valores" data-nav="valores" data-nav-style="mobile" class="font-technical uppercase tracking-widest text-sm font-bold text-black hover:text-celeste-700 hover:bg-gray-50 hover:border-black transition-colors px-4 py-3 border-l-4 border-transparent">NOSOTROS</a>
       </nav>
     </div>
 
@@ -85,6 +85,40 @@ const isTienda = pathname.startsWith('/tienda');
 
 <script>
   import { cartCount, cartOpen } from '../lib/cart';
+
+  // Ítem activo del menú según ruta + ancla: en /#valores solo NOSOTROS,
+  // en /#lookbook solo LA REMERA EN ACCIÓN (hallazgo 10).
+  const ACTIVE = {
+    desktop: { on: ['border-black', 'text-celeste-700'], off: ['border-transparent', 'text-black'] },
+    mobile: { on: ['text-celeste-700', 'bg-celeste-50', 'border-celeste-700'], off: ['text-black', 'border-transparent'] },
+  } as const;
+
+  function seccionActual(): string | null {
+    const { pathname, hash } = window.location;
+    if (pathname.startsWith('/tienda')) return 'tienda';
+    if (pathname === '/' || pathname === '') {
+      if (hash === '#valores') return 'valores';
+      if (hash === '#lookbook') return 'lookbook';
+      return 'inicio';
+    }
+    return null;
+  }
+
+  function updateActiveNav() {
+    const actual = seccionActual();
+    document.querySelectorAll<HTMLAnchorElement>('[data-nav]').forEach((link) => {
+      const estilo = ACTIVE[link.dataset.navStyle as keyof typeof ACTIVE];
+      if (!estilo) return;
+      const activo = link.dataset.nav === actual;
+      link.classList.remove(...(activo ? estilo.off : estilo.on));
+      link.classList.add(...(activo ? estilo.on : estilo.off));
+      if (activo) link.setAttribute('aria-current', link.dataset.nav === 'inicio' || link.dataset.nav === 'tienda' ? 'page' : 'location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+
+  // Un solo listener para toda la sesión (el script del módulo corre una vez).
+  window.addEventListener('hashchange', updateActiveNav);
 
   document.addEventListener('astro:page-load', () => {
     // Cart counter badge
@@ -128,6 +162,8 @@ const isTienda = pathname.startsWith('/tienda');
         closeIcon?.classList.add('hidden');
       });
     });
+
+    updateActiveNav();
 
     // Efecto translúcido en scroll
     window.addEventListener('scroll', () => {
