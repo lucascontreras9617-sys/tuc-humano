@@ -1,7 +1,8 @@
 # CLAUDE.md — tuc-humano
 
 Tienda online de Tuc-Humano (https://tuc-humano.com.ar): remeras oversize, libros,
-aritos y pines. Astro 4 (`output: 'hybrid'`) + Tailwind, desplegado en Vercel.
+aritos y pines. Astro 7 (output estático + una función: `/api/shipping-calculator`)
++ Tailwind 3 vía PostCSS, desplegado en Vercel con `@astrojs/vercel` 11.
 El cobro es por **transferencia, coordinada por WhatsApp** (no hay Mercado Pago).
 Tuc-Humano es un grupo autogestionado, no una empresa: no agregar CUIT, razón
 social ni datos fiscales.
@@ -48,9 +49,9 @@ Fuera de alcance por ahora: guardar pedidos en la base (datos de clientes).
 | Fase | Rama | Contenido | Estado |
 |---|---|---|---|
 | 0 | `chore/fase-0-base-repo` | Orden del repo, scripts, data/, gitleaks, Node 26 | ✅ Mergeada (PR #1, `03c158b`); producción verificada |
-| 0.5 | `chore/fase-0.5-astro-7` | Astro 4 → 7 y `@astrojs/vercel` 7 → 12, siguiendo las guías de migración oficiales **versión por versión** (4→5→6→7). Tailwind 3 vía PostCSS (Tailwind 4: opcional, más adelante). Borrar el parche `scripts/fix-vercel-runtime.mjs`. `npm audit` sin vulnerabilidades altas ni críticas. **Sin arreglar hallazgos**: las diferencias en las capturas solo pueden venir de la migración | 🚧 En curso: hechos Astro 5 (`87de9e3`), Tailwind vía PostCSS (`9ae9342`), Astro 6 (`e7b454b`), Astro 7.4.13 + adapter 11.0.22 (`b586502`), npm audit (`a338814`). Pendiente: adapter 12 + borrar parche (decisión del autor: la 12.0.0 salió el 01/12/2026) |
+| 0.5 | `chore/fase-0.5-astro-7` | Astro 4 → 7 y `@astrojs/vercel` 7 → 12, siguiendo las guías de migración oficiales **versión por versión** (4→5→6→7). Tailwind 3 vía PostCSS (Tailwind 4: opcional, más adelante). Borrar el parche `scripts/fix-vercel-runtime.mjs`. `npm audit` sin vulnerabilidades altas ni críticas. **Sin arreglar hallazgos**: las diferencias en las capturas solo pueden venir de la migración | ✅ Terminada, PR abierto. Astro 5 (`87de9e3`), Tailwind vía PostCSS (`9ae9342`), Astro 6 (`e7b454b`), Astro 7.4.13 + adapter 11.0.22 (`b586502`), npm audit 20 → 1 (`a338814`). **Decisión del autor (opción B): se cierra con `@astrojs/vercel` ^11 y el parche**; la 12.0.0 (única que conoce Node 26) salió el 01/12/2026 y la Fase 0.6 elimina el adapter. `^11.0.22` no permite subir solo a 12 |
 | ↳ | | **Línea de base visual de la Fase 0.5: `~/tuc-humano-baseline/`** (fuera del repo, no se commitea; ver su README). `bash ~/tuc-humano-baseline/tools/run-check.sh <astro5\|astro6\|astro7>` hace build con Node 26, 16 capturas, comparación píxel a píxel, texto/head, sitemap y los 6 casos del cotizador. Node 26.14.0 durable en `~/.local/share/node-v26.14.0-linux-x64` (el Node del sistema es 24). Al cerrar cada versión: resumen corto (build, capturas cambiadas /16 con diff, head/texto/sitemap, cotizador); si algo visual no se puede explicar, frenar y consultar | |
-| 0.6 | — | PR aparte: ADR `docs/adr/0003-cotizador-de-envio.md` + implementación de la opción B (cotizador en el navegador, sitio 100 % estático, sin función ni adapter). **B aprobada en principio.** El ADR debe decir: si en el futuro se guardan pedidos del lado del servidor, el servidor recalcula el envío y no confía en el monto del navegador | Pendiente |
+| 0.6 | — | PR aparte: ADR `docs/adr/0003-cotizador-de-envio.md` + implementación de la opción B (cotizador en el navegador, sitio 100 % estático, sin función ni adapter). **B aprobada en principio.** El ADR debe decir: si en el futuro se guardan pedidos del lado del servidor, el servidor recalcula el envío y no confía en el monto del navegador. **Tarea obligatoria: eliminar el adapter, el parche `scripts/fix-vercel-runtime.mjs` y la dependencia de `tar`.** Si el ADR decide mantener el cotizador como función, la alternativa es actualizar a `@astrojs/vercel` 12 (ahora, o cuando tenga ≥ 2 semanas); **nunca dejar el parche indefinidamente** | Pendiente |
 | 0.7 | — | PR "fixes de checkout": hallazgos 1–4 de la revisión manual (ver abajo) | Pendiente |
 | 1 | — | Base como código: `supabase link` + `db pull`, `seed.sql` (todos los productos, precios de producción), RLS documentada, tipos generados | Pendiente |
 | 2 | — | Sitio lee de Supabase en el build, Zod, sin catálogo duplicado ni placeholder, secret key solo en servidor, revisión de endpoints, lista de variables para Vercel | Pendiente |
@@ -74,7 +75,7 @@ Fuera de alcance por ahora: guardar pedidos en la base (datos de clientes).
   `npm run build`): `@astrojs/vercel` 7.8.2 solo conoce Node 18/20 y escribe
   `runtime: nodejs18.x` en la función; el script lo reescribe con la versión de
   Node del build y falla si no es 22/24/26 o si no encuentra funciones. Tapa que
-  el adapter está desactualizado. **Se borra en la Fase 0.5.**
+  el adapter está desactualizado. **Se borra en la Fase 0.6** (con el adapter).
 - `prepare` es `git config core.hooksPath .githooks || true` para no romper el
   install en Vercel/CI (sin carpeta .git).
 - Variables en `.env`: `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY`
@@ -139,7 +140,7 @@ que escanear solo los commits del PR (o usar un baseline).
   0.33.5 → 0.34.5. Explicada, no es un cambio de diseño.
 - El build avisa un chunk > 500 kB: `localidadesArgentina.ts` (1,1 MB) se envía
   entero al navegador con el carrito.
-- (Resuelto en Fase 0 con parche temporal; solución real en Fase 0.5) runtime de Vercel en Node 18.
+- (Resuelto en Fase 0 con parche temporal; solución real en Fase 0.6) runtime de Vercel en Node 18.
 - La portada muestra "Mercado Pago Protegido" aunque no se usa Mercado Pago.
 - `src/lib/supabase.ts`: `getProductBySlug`, `getProductStock` y `Order` sin uso.
 - Mencionado en los objetivos pero inexistente en el código actual:
