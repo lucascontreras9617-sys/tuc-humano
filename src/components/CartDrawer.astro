@@ -213,6 +213,7 @@
   import { cartItems, cartSubtotal, cartOpen, closeCart, removeFromCart, updateQuantity, clearCart } from '../lib/cart';
   import { LOCALIDADES_POR_PROVINCIA } from '../lib/localidadesArgentina';
   import { cotizarEnvio, type OpcionEnvio } from '../lib/shippingCalculator';
+  import { desglose, totalLinea } from '../lib/pricing';
 
   document.addEventListener('astro:page-load', () => {
     const drawer = document.getElementById('cart-drawer');
@@ -321,18 +322,15 @@
       }
 
       items.forEach((item) => {
-        const lineTotal = item.productId === 'prod-5' 
-          ? Math.floor(item.quantity / 2) * 23000 + (item.quantity % 2) * 15000 
-          : item.price * item.quantity;
+        const lineTotal = totalLinea(item);
 
-        const isAritos = item.productId === 'prod-5';
-        const pairs = Math.floor(item.quantity / 2);
-        const singles = item.quantity % 2;
+        // Detalle del precio por paquete (p. ej. "1 par × $ 23.000 + 1 unit. × $ 15.000").
         let pricingHint = '';
-        if (isAritos && item.quantity > 1) {
+        if (item.pack && item.quantity > 1) {
+          const { paquetes, sueltas } = desglose(item);
           const parts = [];
-          if (pairs > 0) parts.push(`${pairs} par${pairs > 1 ? 'es' : ''} × $23.000`);
-          if (singles > 0) parts.push(`${singles} unit. × $15.000`);
+          if (paquetes > 0) parts.push(`${paquetes} ${paquetes > 1 ? item.pack.nombrePlural : item.pack.nombre} × ${formatPrice(item.pack.precio)}`);
+          if (sueltas > 0) parts.push(`${sueltas} unit. × ${formatPrice(item.price)}`);
           pricingHint = `<p class="text-[10px] text-celeste-500 font-technical mt-0.5">${parts.join(' + ')}</p>`;
         }
 
@@ -749,9 +747,7 @@
       
       let productsText = '';
       items.forEach(item => {
-        const lineTotal = item.productId === 'prod-5' 
-          ? Math.floor(item.quantity / 2) * 23000 + (item.quantity % 2) * 15000 
-          : item.price * item.quantity;
+        const lineTotal = totalLinea(item);
         const colorText = item.color ? ` - Color: ${item.color}` : '';
         productsText += `- ${item.quantity}x ${item.name} (Talle: ${item.size}${colorText}) - ${formatPrice(lineTotal)}\n`;
       });

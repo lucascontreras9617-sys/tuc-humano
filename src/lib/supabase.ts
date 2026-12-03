@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import type { Pack } from './pricing';
 
 const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
@@ -31,6 +32,8 @@ export interface Product {
   active: boolean;
   color_variants?: { name: string, image_url: string, image_back_url?: string }[] | null;
   gallery_images?: string[] | null;
+  /** Precio por paquete (p. ej. par de aritos). Ver src/lib/pricing.ts. */
+  pack?: Pack | null;
 }
 
 export interface Order {
@@ -86,7 +89,7 @@ export async function getProducts(): Promise<Product[]> {
     const fallback = FALLBACK_PRODUCTS.find(p => p.slug === dbProd.slug);
     if (fallback) {
       // Overwrite images with local fallback since DB doesn't have gallery_images column yet
-      return normalizeProductDescription({ ...dbProd, image_url: fallback.image_url, image_back_url: fallback.image_back_url, gallery_images: fallback.gallery_images });
+      return normalizeProductDescription({ ...dbProd, image_url: fallback.image_url, image_back_url: fallback.image_back_url, gallery_images: fallback.gallery_images, pack: dbProd.pack ?? fallback.pack ?? null });
     }
     return normalizeProductDescription(dbProd);
   });
@@ -116,7 +119,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   
   const fallback = FALLBACK_PRODUCTS.find(p => p.slug === slug);
   if (fallback) {
-    return normalizeProductDescription({ ...data, image_url: fallback.image_url, image_back_url: fallback.image_back_url, gallery_images: fallback.gallery_images });
+    return normalizeProductDescription({ ...data, image_url: fallback.image_url, image_back_url: fallback.image_back_url, gallery_images: fallback.gallery_images, pack: data.pack ?? fallback.pack ?? null });
   }
   
   return normalizeProductDescription(data);
@@ -199,7 +202,9 @@ export const FALLBACK_PRODUCTS: Product[] = [
     image_url: '/images/aritosplaza.webp',
     image_back_url: null,
     stock_s: 0, stock_m: 0, stock_l: 0, stock_xl: 0, stock_unico: 60,
-    has_sizes: false, active: true
+    has_sizes: false, active: true,
+    // El par sale más barato que dos unidades sueltas.
+    pack: { unidades: 2, precio: 23000.00, nombre: 'par', nombrePlural: 'pares' }
   },
   {
     id: 'prod-6',

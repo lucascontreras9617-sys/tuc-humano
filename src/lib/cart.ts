@@ -1,5 +1,6 @@
 import { atom, computed } from 'nanostores';
 import { persistentAtom } from '@nanostores/persistent';
+import { totalLinea, type Pack } from './pricing';
 
 export interface CartItem {
   productId: string;
@@ -9,6 +10,8 @@ export interface CartItem {
   price: number;
   quantity: number;
   image: string;
+  /** Precio por paquete del producto al momento de agregarlo (ver pricing.ts). */
+  pack?: Pack | null;
 }
 
 // Persistent cart stored in localStorage
@@ -24,14 +27,7 @@ export const cartCount = computed(cartItems, (items) =>
 
 // Computed: subtotal
 export const cartSubtotal = computed(cartItems, (items) =>
-  items.reduce((sum, item) => {
-    if (item.productId === 'prod-5') {
-      const pairs = Math.floor(item.quantity / 2);
-      const individual = item.quantity % 2;
-      return sum + (pairs * 23000) + (individual * 15000);
-    }
-    return sum + (item.price * item.quantity);
-  }, 0)
+  items.reduce((sum, item) => sum + totalLinea(item), 0)
 );
 
 // Cart is open/closed (drawer)
