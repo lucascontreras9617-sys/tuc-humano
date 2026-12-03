@@ -15,7 +15,7 @@
   aria-modal="false"
   aria-hidden="true"
   aria-labelledby="cart-title"
-  class="fixed top-0 right-0 z-50 flex h-full w-full max-w-md translate-x-full flex-col border-l-4 border-black bg-white shadow-[-8px_0_0_var(--ink)]
+  class="fixed top-0 right-0 z-50 flex h-full w-full max-w-md translate-x-[calc(100%+8px)] flex-col border-l-4 border-black bg-white shadow-[-8px_0_0_var(--ink)]
          transform transition-transform duration-200 ease-out"
 >
   <!-- Header General -->
@@ -255,12 +255,12 @@
 
     // --- DRAWER TOGGLE ---
     function openDrawer() {
-      if (drawer!.classList.contains('translate-x-full')) {
+      if (drawer!.classList.contains('translate-x-[calc(100%+8px)]')) {
         previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       }
       drawer!.setAttribute('aria-hidden', 'false');
       drawer!.setAttribute('aria-modal', 'true');
-      drawer!.classList.remove('translate-x-full');
+      drawer!.classList.remove('translate-x-[calc(100%+8px)]');
       overlay!.classList.remove('hidden');
       setTimeout(() => overlay!.classList.remove('opacity-0'), 10);
       document.body.style.overflow = 'hidden';
@@ -272,7 +272,7 @@
       previousFocus = null;
       drawer!.setAttribute('aria-hidden', 'true');
       drawer!.setAttribute('aria-modal', 'false');
-      drawer!.classList.add('translate-x-full');
+      drawer!.classList.add('translate-x-[calc(100%+8px)]');
       overlay!.classList.add('opacity-0');
       setTimeout(() => {
         overlay!.classList.add('hidden');
@@ -291,7 +291,7 @@
     closeBtn.addEventListener('click', closeDrawer);
     overlay.addEventListener('click', closeDrawer);
     document.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape' || drawer!.classList.contains('translate-x-full')) return;
+      if (event.key !== 'Escape' || drawer!.classList.contains('translate-x-[calc(100%+8px)]')) return;
       event.preventDefault();
       closeDrawer();
     });
