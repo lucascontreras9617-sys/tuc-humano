@@ -1,6 +1,17 @@
 ---
 // Cart Drawer - side panel
+import { getProducts } from '../lib/supabase';
+
+// Packs del catálogo (productId → pack), generados en el build: el script los usa
+// para migrar carritos guardados antes de que los ítems guardaran su pack.
+const packsDelCatalogo = Object.fromEntries(
+  (await getProducts()).filter((p) => p.pack).map((p) => [p.id, p.pack]),
+);
+// JSON dentro de <script>: escapar "<" para que ningún texto pueda cerrar la etiqueta.
+const packsJson = JSON.stringify(packsDelCatalogo).replace(/</g, '\\u003c');
 ---
+
+<script type="application/json" id="catalogo-packs" set:html={packsJson}></script>
 
 <!-- Overlay -->
 <div
@@ -213,13 +224,17 @@
 </aside>
 
 <script>
-  import { cartItems, cartSubtotal, cartOpen, closeCart, removeFromCart, updateQuantity, clearCart } from '../lib/cart';
+  import { cartItems, cartSubtotal, cartOpen, closeCart, removeFromCart, updateQuantity, clearCart, migrarCarrito } from '../lib/cart';
   import { LOCALIDADES_POR_PROVINCIA } from '../lib/localidadesArgentina';
   import { cotizarEnvio, type OpcionEnvio } from '../lib/shippingCalculator';
   import { describirCantidad, desglose, totalLinea } from '../lib/pricing';
   import { linkWhatsApp } from '../lib/whatsapp';
 
   document.addEventListener('astro:page-load', () => {
+    // Carritos guardados antes de la Fase 0.7: completar el pack desde el catálogo.
+    const packsEl = document.getElementById('catalogo-packs');
+    if (packsEl?.textContent) migrarCarrito(JSON.parse(packsEl.textContent));
+
     const drawer = document.getElementById('cart-drawer');
     const overlay = document.getElementById('cart-overlay');
     const closeBtn = document.getElementById('cart-close-btn');

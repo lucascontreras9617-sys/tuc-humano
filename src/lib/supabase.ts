@@ -70,7 +70,17 @@ function normalizeProductDescription(product: Product): Product {
   };
 }
 
-export async function getProducts(): Promise<Product[]> {
+// En el build, el catálogo se pide una sola vez: lo usan las páginas y también
+// CartDrawer (en todas las páginas, para migrar carritos viejos). En desarrollo
+// no se guarda, para ver los cambios de la base sin reiniciar.
+let catalogoDelBuild: Promise<Product[]> | null = null;
+
+export function getProducts(): Promise<Product[]> {
+  if (!import.meta.env.PROD) return cargarProductos();
+  return (catalogoDelBuild ??= cargarProductos());
+}
+
+async function cargarProductos(): Promise<Product[]> {
   const { data, error } = await supabase
     .from('products')
     .select('*')

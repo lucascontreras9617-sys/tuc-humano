@@ -49,3 +49,24 @@ test('hallazgo 9: los botones de talle se nombran por el talle y describen el st
   await talleM.click();
   await expect(talleM).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('carritos guardados antes de la 0.7: 2 aritos sin pack se migran y dan $23.000', async ({ page }) => {
+  // Carrito "viejo": sin versión y sin pack en el ítem (como lo guardaba el código anterior).
+  await page.addInitScript((nombre) => {
+    if (localStorage.getItem('tuc-cart-version')) return; // solo en la primera carga
+    localStorage.setItem('tuc-cart', JSON.stringify([
+      { productId: 'prod-5', name: nombre, size: 'UNICO', price: 15000, quantity: 2, image: '/images/aritosplaza.webp' },
+    ]));
+  }, NOMBRE_ARITOS);
+
+  await page.goto('/tienda/');
+  await page.click('#cart-toggle-btn');
+  await expect(page.locator('#cart-subtotal-1')).toHaveText(precio('23.000'));
+
+  const guardado = await page.evaluate(() => ({
+    version: localStorage.getItem('tuc-cart-version'),
+    item: JSON.parse(localStorage.getItem('tuc-cart') || '[]')[0],
+  }));
+  expect(guardado.version).toBe('2');
+  expect(guardado.item.pack).toMatchObject({ unidades: 2, precio: 23000 });
+});
