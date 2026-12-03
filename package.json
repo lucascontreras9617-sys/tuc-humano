@@ -15,7 +15,8 @@
     "generate:localidades": "node scripts/generate-localidades.mjs",
     "generate:tarifas": "node scripts/generate-tarifas.mjs",
     "generate:data": "npm run generate:localidades && npm run generate:tarifas",
-    "test:e2e": "astro build && playwright test"
+    "test:e2e": "astro build && playwright test",
+    "db:check-rls": "node scripts/check-rls.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.6",
