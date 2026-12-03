@@ -1,6 +1,6 @@
 # ADR 0003 — Cotizador de envío en el navegador y sitio 100 % estático
 
-- **Estado:** Propuesto (pasa a Aceptado al aprobarse el PR de la Fase 0.6)
+- **Estado:** Aceptado (2026-12-03, PR #3 de la Fase 0.6; preview verificado por el autor)
 - **Fecha:** 2026-12-03
 - **Decisores:** autor del proyecto (en nombre del grupo Tuc-Humano)
 

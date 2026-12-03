@@ -52,8 +52,8 @@ Fuera de alcance por ahora: guardar pedidos en la base (datos de clientes).
 | 0 | `chore/fase-0-base-repo` | Orden del repo, scripts, data/, gitleaks, Node 26 | ✅ Mergeada (PR #1, `03c158b`); producción verificada |
 | 0.5 | `chore/fase-0.5-astro-7` | Astro 4 → 7 y `@astrojs/vercel` 7 → 12, siguiendo las guías de migración oficiales **versión por versión** (4→5→6→7). Tailwind 3 vía PostCSS (Tailwind 4: opcional, más adelante). Borrar el parche `scripts/fix-vercel-runtime.mjs`. `npm audit` sin vulnerabilidades altas ni críticas. **Sin arreglar hallazgos**: las diferencias en las capturas solo pueden venir de la migración | ✅ Terminada, PR #2 aprobado (preview verificado por el autor en escritorio y en celular a 390 px). Astro 5 (`87de9e3`), Tailwind vía PostCSS (`9ae9342`), Astro 6 (`e7b454b`), Astro 7.4.13 + adapter 11.0.22 (`b586502`), npm audit 20 → 1 (`a338814`). **Decisión del autor (opción B): se cierra con `@astrojs/vercel` ^11 y el parche**; la 12.0.0 (única que conoce Node 26) salió el 01/12/2026 y la Fase 0.6 elimina el adapter. `^11.0.22` no permite subir solo a 12 |
 | ↳ | | **Línea de base visual de la Fase 0.5: `~/tuc-humano-baseline/`** (fuera del repo, no se commitea; ver su README). `bash ~/tuc-humano-baseline/tools/run-check.sh <etiqueta>` hace build con Node 26, 16 capturas, comparación píxel a píxel, texto/head, sitemap y los 6 casos de la (ex) API. `tools/capture-quote.mjs` captura el cotizador en el carrito (Tucumán/4000 y CABA/1425); referencia de la Fase 0.6 en `runs/fase06-base/` (main @ `2b45e17`, Astro 7). Node 26.14.0 durable en `~/.local/share/node-v26.14.0-linux-x64` (el Node del sistema es 24). Al cerrar cada versión: resumen corto (build, capturas cambiadas /16 con diff, head/texto/sitemap, cotizador); si algo visual no se puede explicar, frenar y consultar | |
-| 0.6 | `refactor/fase-0.6-sitio-estatico` | ADR `docs/adr/0003-cotizador-de-envio.md` + opción B: cotizador en el navegador, sitio 100 % estático. Eliminar el adapter, el parche `scripts/fix-vercel-runtime.mjs` y la dependencia de `tar`. Regla del ADR: si en el futuro se guardan pedidos o se cobra online, el servidor recalcula envío y precios y no confía en el navegador | ✅ Terminada, PR abierto (mergear en horario de poco tráfico, por las pestañas viejas). ADR (`364de73`), `cotizarEnvio` (`40565e1`), carrito sin fetch (`00c3b19`), sin API (`9781e7e`), sin adapter ni parche (`7456bdf`). `npm audit`: **0** |
-| 0.7 | — | PR "fixes de checkout": hallazgos 1–4 y 7–11 de las revisiones manuales (ver abajo) | Pendiente |
+| 0.6 | `refactor/fase-0.6-sitio-estatico` | ADR `docs/adr/0003-cotizador-de-envio.md` + opción B: cotizador en el navegador, sitio 100 % estático. Eliminar el adapter, el parche `scripts/fix-vercel-runtime.mjs` y la dependencia de `tar`. Regla del ADR: si en el futuro se guardan pedidos o se cobra online, el servidor recalcula envío y precios y no confía en el navegador | ✅ Terminada, PR #3 aprobado (preview verificado por el autor: cotizador sin requests a /api, rutas con y sin barra, 404, sitemap); ADR 0003 aceptado. Mergear en horario de poco tráfico, por las pestañas viejas. ADR (`364de73`), `cotizarEnvio` (`40565e1`), carrito sin fetch (`00c3b19`), sin API (`9781e7e`), sin adapter ni parche (`7456bdf`). `npm audit`: **0** |
+| 0.7 | — | PR "fixes de checkout": hallazgos 1–4 y 7–12 de las revisiones manuales (ver abajo) | Pendiente |
 | 1 | — | Base como código: `supabase link` + `db pull`, `seed.sql` (todos los productos, precios de producción), RLS documentada, tipos generados | Pendiente |
 | 2 | — | Sitio lee de Supabase en el build, Zod, sin catálogo duplicado ni placeholder, secret key solo en servidor, revisión de endpoints, lista de variables para Vercel | Pendiente |
 | 3 | — | Deploy hook de Vercel; mitigación de la pausa del plan free de Supabase | Pendiente |
@@ -136,6 +136,16 @@ que escanear solo los commits del PR (o usar un baseline).
     solo con el drawer abierto o usar `translate-x-[calc(100%+8px)]`. Ojo: las
     capturas de la línea de base de la Fase 0.5 la incluyen, así que al
     arreglarlo van a cambiar las 16 a propósito.
+
+### Revisión manual del preview del PR #3 (ya pasaba en producción)
+
+12. **[Bug, alta → Fase 0.7]** Al cambiar la cantidad con el paso 2 abierto, el
+    recálculo del envío pierde la opción elegida y selecciona "Clásico a
+    Domicilio" sin avisar (con Sucursal elegido, el total pasó de $37.025 a
+    $70.240 en vez de $67.025). Causa: `calculateShipping` →
+    `injectShippingOptions` marca siempre la primera opción. Conservar la opción
+    elegida si sigue disponible tras recalcular, y agregar un test e2e para este
+    caso.
 
 ### Otros
 
