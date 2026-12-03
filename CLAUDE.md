@@ -53,7 +53,7 @@ Fuera de alcance por ahora: guardar pedidos en la base (datos de clientes).
 | 0.5 | `chore/fase-0.5-astro-7` | Astro 4 → 7 y `@astrojs/vercel` 7 → 12, siguiendo las guías de migración oficiales **versión por versión** (4→5→6→7). Tailwind 3 vía PostCSS (Tailwind 4: opcional, más adelante). Borrar el parche `scripts/fix-vercel-runtime.mjs`. `npm audit` sin vulnerabilidades altas ni críticas. **Sin arreglar hallazgos**: las diferencias en las capturas solo pueden venir de la migración | ✅ Terminada, PR #2 aprobado (preview verificado por el autor en escritorio y en celular a 390 px). Astro 5 (`87de9e3`), Tailwind vía PostCSS (`9ae9342`), Astro 6 (`e7b454b`), Astro 7.4.13 + adapter 11.0.22 (`b586502`), npm audit 20 → 1 (`a338814`). **Decisión del autor (opción B): se cierra con `@astrojs/vercel` ^11 y el parche**; la 12.0.0 (única que conoce Node 26) salió el 01/12/2026 y la Fase 0.6 elimina el adapter. `^11.0.22` no permite subir solo a 12 |
 | ↳ | | **Línea de base visual de la Fase 0.5: `~/tuc-humano-baseline/`** (fuera del repo, no se commitea; ver su README). `bash ~/tuc-humano-baseline/tools/run-check.sh <etiqueta>` hace build con Node 26, 16 capturas, comparación píxel a píxel, texto/head, sitemap y los 6 casos de la (ex) API. `tools/capture-quote.mjs` captura el cotizador en el carrito (Tucumán/4000 y CABA/1425); referencia de la Fase 0.6 en `runs/fase06-base/` (main @ `2b45e17`, Astro 7). Node 26.14.0 durable en `~/.local/share/node-v26.14.0-linux-x64` (el Node del sistema es 24). Al cerrar cada versión: resumen corto (build, capturas cambiadas /16 con diff, head/texto/sitemap, cotizador); si algo visual no se puede explicar, frenar y consultar | |
 | 0.6 | `refactor/fase-0.6-sitio-estatico` | ADR `docs/adr/0003-cotizador-de-envio.md` + opción B: cotizador en el navegador, sitio 100 % estático. Eliminar el adapter, el parche `scripts/fix-vercel-runtime.mjs` y la dependencia de `tar`. Regla del ADR: si en el futuro se guardan pedidos o se cobra online, el servidor recalcula envío y precios y no confía en el navegador | ✅ Terminada, PR #3 aprobado (preview verificado por el autor: cotizador sin requests a /api, rutas con y sin barra, 404, sitemap); ADR 0003 aceptado. Mergear en horario de poco tráfico, por las pestañas viejas. ADR (`364de73`), `cotizarEnvio` (`40565e1`), carrito sin fetch (`00c3b19`), sin API (`9781e7e`), sin adapter ni parche (`7456bdf`). `npm audit`: **0** |
-| 0.7 | — | PR "fixes de checkout": hallazgos 1–4 y 7–12 de las revisiones manuales (ver abajo) | Pendiente |
+| 0.7 | `fix/fase-0.7-checkout` | PR "fixes de checkout": hallazgos 1–4 y 7–12 de las revisiones manuales (ver abajo) + tests e2e con Playwright | ✅ Terminada, PR abierto. Un commit por hallazgo; `npm run test:e2e` 22/22 (los 11 tests fallan contra main @ `20408c5`). Decisiones del autor: nombre "Arito de Alpaca Pañuelo de la Memoria \| Tuc-Humano" (slug sin cambios; en Supabase ya estaba así, sin UPDATE); ninguna opción de envío preseleccionada; link directo a `api.whatsapp.com/send` |
 | 1 | — | Base como código: `supabase link` + `db pull`, `seed.sql` (todos los productos, precios de producción), RLS documentada, tipos generados | Pendiente |
 | 2 | — | Sitio lee de Supabase en el build, Zod, sin catálogo duplicado ni placeholder, secret key solo en servidor, revisión de endpoints, lista de variables para Vercel | Pendiente |
 | 3 | — | Deploy hook de Vercel; mitigación de la pausa del plan free de Supabase | Pendiente |
@@ -66,7 +66,11 @@ Fuera de alcance por ahora: guardar pedidos en la base (datos de clientes).
   `generate-localidades.mjs` y `generate-tarifas.mjs` (`npm run generate:data`).
 - `data/`: planillas fuente (ver `data/README.md`). `localidadesArgentina.ts` y
   `tarifasPaqar.ts` se generan, no se editan a mano.
-- `tests/e2e/checkout.spec.ts`: esqueleto de Playwright, todavía no se ejecuta (Fase 4).
+- Tests e2e (Fase 0.7): `npm run test:e2e` = `astro build` + Playwright (escritorio y
+  celular) contra `scripts/preview-e2e.mjs` (preview en un solo proceso). Specs en
+  `tests/e2e/`. El CI se agrega en la Fase 4.
+- `src/lib/pricing.ts`: `Pack` y `totalLinea()`, única cuenta de precios del carrito
+  y del mensaje. `src/lib/whatsapp.ts`: `linkWhatsApp()` (api.whatsapp.com/send).
 - gitleaks 8.30.1 en `~/.local/bin`; hook en `.githooks/pre-commit`, activado por
   `npm install` (script `prepare`). Config en `.gitleaks.toml` con regla propia
   para `sb_secret_…`.
@@ -94,16 +98,16 @@ que escanear solo los commits del PR (o usar un baseline).
 
 ### Revisión manual del diseño (PR #1)
 
-1. **[Bug, alta → PR fixes de checkout]** Localidad: al escribir "San Miguel de
+1. ✅ **Resuelto en 0.7 (`4a1b6a8`).** **[Bug, alta]** Localidad: al escribir "San Miguel de
    Tucumán", `handleLocalidadInput` (CartDrawer.astro) hace match exacto con
    "San Miguel" a mitad de escritura, corta el texto y después rechaza el CP 4000.
    Resolver en `change`/`blur` o con selección explícita, y agregar un test e2e
    para este caso.
-2. **[UX → PR fixes de checkout]** Ficha de producto: COMPRAR aparece antes del
+2. ✅ **Resuelto en 0.7 (`4bb043c`).** **[UX]** Ficha de producto: COMPRAR aparece antes del
    talle y la cantidad. Orden correcto: talle → cantidad → COMPRAR.
-3. **[UX → PR fixes de checkout]** El resumen dice "Envío: Gratis" antes de elegir
+3. ✅ **Resuelto en 0.7 (`042cb8a`).** **[UX]** El resumen dice "Envío: Gratis" antes de elegir
    el envío. Cambiarlo por "A elegir".
-4. **[Diseño → PR fixes de checkout]** La tarjeta del arito en /tienda tiene otra
+4. ✅ **Resuelto en 0.7 (`8a55854`).** **[Diseño]** La tarjeta del arito en /tienda tiene otra
    tipografía en el título y los botones desalineados.
 5. **[Performance → Fase 4]** `localidadesArgentina.ts` (~1,1 MB) se manda entero
    al navegador. Cargarlo por provincia o de forma diferida.
@@ -112,7 +116,7 @@ que escanear solo los commits del PR (o usar un baseline).
 
 ### Revisión manual del preview del PR #2 (ya pasaban en producción; no son de la migración)
 
-7. **[Bug → Fase 0.7]** La ficha de los aritos muestra solo el precio por unidad
+7. ✅ **Resuelto en 0.7 (`6ae5b5a`, `8a55854`).** **[Bug]** La ficha de los aritos muestra solo el precio por unidad
    ($15.000) y no deja comprar el par ($23.000), que sí está en la tarjeta de
    /tienda. Además, el nombre difiere entre la ficha y la tienda. Unificar el
    modelo de producto (variantes par/unidad). Hoy el precio del par está
@@ -120,16 +124,16 @@ que escanear solo los commits del PR (o usar un baseline).
    **Criterio de aceptación:** el arreglo saca esos precios escritos a mano; el
    precio del par sale del modelo de producto (y desde la Fase 2, de Supabase).
    Una sola fuente de verdad: ningún precio fijo en el carrito ni en el checkout.
-8. **[Bug → Fase 0.7]** Los emojis del mensaje de WhatsApp llegan como U+FFFD. En
+8. ✅ **Resuelto en 0.7 (`65415f4`; causa confirmada: la redirección 302 de wa.me).** **[Bug]** Los emojis del mensaje de WhatsApp llegan como U+FFFD. En
    el JS publicado están bien (U+1F4DD). Sospecha: la redirección de `wa.me` a
    `api.whatsapp.com`. Verificarlo y corregirlo (usar `api.whatsapp.com/send`
    directo o sacar los emojis).
-9. **[Accesibilidad → Fase 0.7]** El nombre accesible de los botones de talle en
+9. ✅ **Resuelto en 0.7 (`6096497`).** **[Accesibilidad]** El nombre accesible de los botones de talle en
    la ficha es "Stock: 20" en lugar del talle. Usar `aria-label` con el talle y
    dejar el stock como descripción (`aria-describedby`).
-10. **[Menor → Fase 0.7]** En `/#valores` quedan activos INICIO y NOSOTROS a la
+10. ✅ **Resuelto en 0.7 (`70f6b66`).** **[Menor]** En `/#valores` quedan activos INICIO y NOSOTROS a la
     vez en el menú (va en la 0.7 porque toca el mismo header).
-11. **[Diseño → Fase 0.7]** `#cart-drawer` cerrado deja ver una franja negra de
+11. ✅ **Resuelto en 0.7 (`00b62b4`).** **[Diseño]** `#cart-drawer` cerrado deja ver una franja negra de
     8 px en el borde derecho de todas las páginas
     (`shadow-[-8px_0_0_var(--ink)]` + `translate-x-full`, en CartDrawer.astro).
     Vino con el rediseño del PR #1 y ya está en producción. Aplicar la sombra
@@ -139,7 +143,7 @@ que escanear solo los commits del PR (o usar un baseline).
 
 ### Revisión manual del preview del PR #3 (ya pasaba en producción)
 
-12. **[Bug, alta → Fase 0.7]** Al cambiar la cantidad con el paso 2 abierto, el
+12. ✅ **Resuelto en 0.7 (`042cb8a`).** **[Bug, alta]** Al cambiar la cantidad con el paso 2 abierto, el
     recálculo del envío pierde la opción elegida y selecciona "Clásico a
     Domicilio" sin avisar (con Sucursal elegido, el total pasó de $37.025 a
     $70.240 en vez de $67.025). Causa: `calculateShipping` →
@@ -159,8 +163,9 @@ que escanear solo los commits del PR (o usar un baseline).
   optimizadas en un PR propio.
 - `schema.sql`, `update-database.sql`, `supabase_products.csv`: se reemplazan en
   la Fase 1 por migraciones y `seed.sql`.
-- La base y el código difieren en textos (p. ej. nombre de los aritos). Para el
-  seed se toman los valores que hoy se ven en producción (el código).
+- La base y el código difieren en algunos textos (descripciones). El nombre de los
+  aritos ya coincide (verificado en la 0.7). Para el seed se toman los valores que
+  hoy se ven en producción (el código).
 - `npm audit`: **0 vulnerabilidades** desde la Fase 0.6 (venía de 20, con 2
   críticas, antes de la 0.5). La última alta (`tar`, vía el adapter) desapareció
   al eliminar `@astrojs/vercel`.
@@ -173,11 +178,13 @@ que escanear solo los commits del PR (o usar un baseline).
   (incluida `frame-ancestors`), `X-Content-Type-Options: nosniff`,
   `Referrer-Policy` y `Permissions-Policy`. Con el sitio estático no hay ninguno
   por defecto.
-- **Fase 4 — test e2e:** `tests/e2e/checkout.spec.ts` escribe la localidad
-  "San Miguel de Tucumán", pero en los datos es "San Miguel De Tucuman" (sin
-  tilde; la comparación ignora mayúsculas pero no tildes): fallaría al activarlo.
-  Elegir la localidad de la lista (como hace `capture-quote.mjs`) y cubrir el
-  hallazgo 1.
+- **Fase 1 — pack en la base:** `products` necesita el precio por paquete (hoy
+  `prod-5`: 2 unidades a $23.000) para que la Fase 2 lo lea de Supabase. Mientras
+  tanto `getProducts()` lo toma del catálogo en código. Proponer columnas
+  (p. ej. `pack_unidades`, `pack_precio`, `pack_nombre`) en la migración y el seed.
+- **Carritos guardados antes de la 0.7:** los ítems de aritos agregados antes del
+  deploy no tienen `pack` y se cobran por unidad hasta que se vuelvan a agregar
+  (decisión pendiente del autor; ver PR de la 0.7).
 - La portada muestra "Mercado Pago Protegido" aunque no se usa Mercado Pago.
 - `src/lib/supabase.ts`: `getProductBySlug`, `getProductStock` y `Order` sin uso.
 - Mencionado en los objetivos pero inexistente en el código actual:
