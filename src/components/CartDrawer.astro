@@ -217,6 +217,7 @@
   import { LOCALIDADES_POR_PROVINCIA } from '../lib/localidadesArgentina';
   import { cotizarEnvio, type OpcionEnvio } from '../lib/shippingCalculator';
   import { desglose, totalLinea } from '../lib/pricing';
+  import { linkWhatsApp } from '../lib/whatsapp';
 
   document.addEventListener('astro:page-load', () => {
     const drawer = document.getElementById('cart-drawer');
@@ -812,7 +813,7 @@ ${fd.get('localidad')}, ${fd.get('provincia')} (CP: ${fd.get('cp')})${aclaracion
 
 ¡Espero los datos para realizar la transferencia!`;
 
-      const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
+      const waUrl = linkWhatsApp(waNumber, message);
       
       window.location.href = waUrl;
       clearCart();
