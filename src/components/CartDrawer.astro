@@ -5,20 +5,23 @@
 <!-- Overlay -->
 <div
   id="cart-overlay"
-  class="fixed inset-0 bg-black/40 backdrop-blur-sm z-40 hidden opacity-0 transition-opacity duration-300"
+  class="fixed inset-0 z-40 hidden bg-black/60 opacity-0 transition-opacity duration-200"
 ></div>
 
 <!-- Drawer -->
 <aside
   id="cart-drawer"
-  class="fixed top-0 right-0 h-full w-full max-w-md bg-white z-50 shadow-2xl
-         transform translate-x-full transition-transform duration-300 ease-out
-         flex flex-col"
+  role="dialog"
+  aria-modal="false"
+  aria-hidden="true"
+  aria-labelledby="cart-title"
+  class="fixed top-0 right-0 z-50 flex h-full w-full max-w-md translate-x-full flex-col border-l-4 border-black bg-white shadow-[-8px_0_0_var(--ink)]
+         transform transition-transform duration-200 ease-out"
 >
   <!-- Header General -->
-  <div class="flex items-center justify-between px-6 py-5 border-b border-gray-100 flex-shrink-0">
-    <h2 class="text-lg font-bold text-gray-900">Tu Carrito</h2>
-    <button id="cart-close-btn" class="p-2 text-gray-400 hover:text-gray-700 transition-colors" aria-label="Cerrar carrito">
+  <div class="flex flex-shrink-0 items-center justify-between border-b-2 border-black px-5 py-4">
+    <h2 id="cart-title" class="font-technical text-lg font-bold uppercase text-gray-900">Tu Carrito</h2>
+    <button id="cart-close-btn" class="inline-flex h-11 w-11 items-center justify-center border-2 border-transparent text-gray-700 transition-colors hover:border-black hover:bg-black hover:text-white" aria-label="Cerrar carrito">
       <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
       </svg>
@@ -28,25 +31,25 @@
   <!-- ==================== PASO 1: ÍTEMS ==================== -->
   <div id="step-1" class="flex flex-col flex-grow overflow-hidden min-h-0">
     <!-- Items -->
-    <div id="cart-items-container" class="flex-grow overflow-y-auto scrollbar-thin px-6 py-4 space-y-4">
+    <div id="cart-items-container" class="flex-grow space-y-4 overflow-y-auto px-4 py-4 scrollbar-thin sm:px-6">
       <!-- Empty State -->
       <div id="cart-empty" class="flex flex-col items-center justify-center h-full text-center py-16 hidden">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 text-gray-200 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg xmlns="http://www.w3.org/2000/svg" class="mb-4 h-16 w-16 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
         </svg>
-        <p class="text-gray-400 font-medium">Tu carrito está vacío</p>
+        <p class="font-medium text-gray-700">Tu carrito está vacío</p>
         <a href="/tienda" class="btn-primary mt-6 text-sm">Ver tienda</a>
       </div>
     </div>
 
     <!-- Footer Paso 1 -->
-    <div id="cart-footer-1" class="border-t border-gray-100 px-6 py-5 space-y-4 hidden flex-shrink-0 bg-white shadow-[0_-4px_10px_rgba(0,0,0,0.02)]">
+    <div id="cart-footer-1" class="hidden flex-shrink-0 space-y-4 border-t-2 border-black bg-white px-5 py-4">
 
       <div class="flex justify-between text-base font-bold text-gray-900">
         <span>Subtotal</span>
         <span id="cart-subtotal-1">$0</span>
       </div>
-      <p class="text-xs text-gray-400">El envío se calcula en el próximo paso.</p>
+      <p class="text-xs text-gray-600">El envío se calcula en el próximo paso.</p>
       
       <button id="go-to-step-2" class="btn-primary w-full text-base py-4">
         Completar datos de envío →
@@ -55,41 +58,41 @@
   </div>
 
   <!-- ==================== PASO 2: FORMULARIO ==================== -->
-  <div id="step-2" class="flex flex-col flex-grow overflow-hidden hidden bg-gray-50/50 min-h-0">
-    <div class="px-6 py-3 border-b flex items-center gap-3 bg-white flex-shrink-0">
-      <button id="back-to-step-1" class="text-gray-400 hover:text-gray-900 transition-colors p-1 -ml-1">
+  <div id="step-2" class="hidden flex min-h-0 flex-grow flex-col overflow-hidden bg-white">
+    <div class="flex flex-shrink-0 items-center gap-3 border-b-2 border-black bg-white px-5 py-3">
+      <button id="back-to-step-1" class="-ml-1 inline-flex h-11 w-11 items-center justify-center text-gray-700 transition-colors hover:bg-gray-100 hover:text-black">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
         </svg>
       </button>
-      <span class="text-sm font-semibold text-gray-900">Datos de Envío</span>
+      <span class="font-technical text-sm font-bold uppercase text-gray-900">Datos de Envío</span>
     </div>
 
     <!-- Formulario scrolleable -->
-    <form id="checkout-form" class="flex-grow overflow-y-auto px-6 py-6 space-y-5">
+    <form id="checkout-form" class="flex-grow space-y-5 overflow-y-auto px-4 py-5 sm:px-6">
       
       <!-- Banner de alerta superior -->
-      <div id="form-alert-banner" class="hidden bg-red-50 border border-red-300 text-red-700 rounded-lg px-4 py-3 mb-6 text-sm" role="alert">
+      <div id="form-alert-banner" class="mb-6 hidden border-2 border-red-700 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
         Por favor, completá todos los campos obligatorios antes de continuar.
       </div>
 
       <!-- Datos Personales -->
       <div class="space-y-4">
-        <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider flex justify-between items-center">
+        <h3 class="flex items-center justify-between font-technical text-xs font-bold uppercase tracking-wider text-gray-700">
           Tus Datos
-          <span class="text-[10px] text-gray-400 normal-case tracking-normal">( <span class="text-red-500">*</span> Obligatorio )</span>
+          <span class="text-[10px] normal-case tracking-normal text-gray-600">( <span class="text-red-700">*</span> Obligatorio )</span>
         </h3>
         <div class="grid grid-cols-1 gap-4">
           <div class="field-group" data-field="name">
-            <label class="block text-sm font-medium text-gray-700 mb-1" for="name">Nombre completo <span class="text-red-600">*</span></label>
+            <label class="mb-1 block text-sm font-medium text-gray-800" for="name">Nombre completo <span class="text-red-700">*</span></label>
             <input type="text" name="name" id="name" required class="form-input" aria-required="true" />
           </div>
           <div class="field-group" data-field="email">
-            <label class="block text-sm font-medium text-gray-700 mb-1" for="email">Correo electrónico <span class="text-red-600">*</span></label>
+            <label class="mb-1 block text-sm font-medium text-gray-800" for="email">Correo electrónico <span class="text-red-700">*</span></label>
             <input type="email" name="email" id="email" required class="form-input" aria-required="true" />
           </div>
           <div class="field-group" data-field="phone">
-            <label class="block text-sm font-medium text-gray-700 mb-1" for="phone">Teléfono / WhatsApp <span class="text-red-600">*</span></label>
+            <label class="mb-1 block text-sm font-medium text-gray-800" for="phone">Teléfono / WhatsApp <span class="text-red-700">*</span></label>
             <input type="tel" name="phone" id="phone" required class="form-input" aria-required="true" />
           </div>
         </div>
@@ -97,11 +100,11 @@
 
       <!-- Envío -->
       <div class="space-y-4 pt-2">
-        <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider">Dirección de Entrega</h3>
+        <h3 class="font-technical text-xs font-bold uppercase tracking-wider text-gray-700">Dirección de Entrega</h3>
         
         <div class="grid grid-cols-1 gap-4">
           <div class="field-group" data-field="provincia">
-            <label class="block text-sm font-medium text-gray-700 mb-1" for="provincia-select">Provincia <span class="text-red-600">*</span></label>
+            <label class="mb-1 block text-sm font-medium text-gray-800" for="provincia-select">Provincia <span class="text-red-700">*</span></label>
             <select name="provincia" id="provincia-select" required class="form-input bg-white cursor-pointer appearance-none" aria-required="true">
               <option value="" disabled selected>Elegí una provincia...</option>
               <option value="Tucumán">Tucumán</option>
@@ -133,12 +136,12 @@
 
           <div class="grid grid-cols-3 gap-4">
             <div class="col-span-2 relative field-group" data-field="localidad">
-              <label class="block text-sm font-medium text-gray-700 mb-1" for="localidad-input">Localidad <span class="text-red-600">*</span></label>
+              <label class="mb-1 block text-sm font-medium text-gray-800" for="localidad-input">Localidad <span class="text-red-700">*</span></label>
               <input type="text" name="localidad" id="localidad-input" required placeholder="Primero elegí provincia..." class="form-input bg-white cursor-pointer" disabled autocomplete="off" list="localidades-list" aria-required="true" />
               <datalist id="localidades-list"></datalist>
             </div>
             <div class="field-group" data-field="cp">
-              <label class="block text-sm font-medium text-gray-700 mb-1" for="cp-input">C.P. <span class="text-red-600">*</span></label>
+              <label class="mb-1 block text-sm font-medium text-gray-800" for="cp-input">C.P. <span class="text-red-700">*</span></label>
               <input type="text" name="cp" id="cp-input" required class="form-input transition-colors duration-200" maxlength="4" pattern="[0-9]{4}" disabled aria-required="true" />
             </div>
             <p id="cp-error" class="text-red-500 text-[10px] col-span-3 hidden font-technical uppercase tracking-wider mt-0.5">⚠️ El C.P. no coincide con la localidad seleccionada</p>
@@ -146,32 +149,32 @@
 
           <div class="grid grid-cols-3 gap-4">
             <div class="col-span-2 field-group" data-field="calle">
-              <label class="block text-sm font-medium text-gray-700 mb-1" for="calle">Calle <span class="text-red-600">*</span></label>
+              <label class="mb-1 block text-sm font-medium text-gray-800" for="calle">Calle <span class="text-red-700">*</span></label>
               <input type="text" name="calle" id="calle" required class="form-input" aria-required="true" />
             </div>
             <div class="field-group" data-field="numero">
-              <label class="block text-sm font-medium text-gray-700 mb-1" for="numero">Número <span class="text-red-600">*</span></label>
+              <label class="mb-1 block text-sm font-medium text-gray-800" for="numero">Número <span class="text-red-700">*</span></label>
               <input type="text" name="numero" id="numero" required class="form-input" aria-required="true" />
             </div>
           </div>
 
           <div class="field-group">
-            <label class="block text-sm font-medium text-gray-700 mb-1" for="depto">Piso / Depto / Casa (Opcional)</label>
+            <label class="mb-1 block text-sm font-medium text-gray-800" for="depto">Piso / Depto / Casa (Opcional)</label>
             <input type="text" name="depto" id="depto" class="form-input" />
           </div>
           
           <div class="field-group">
-            <label class="block text-sm font-medium text-gray-700 mb-1" for="aclaraciones">Aclaraciones u observaciones (Opcional)</label>
+            <label class="mb-1 block text-sm font-medium text-gray-800" for="aclaraciones">Aclaraciones u observaciones (Opcional)</label>
             <textarea name="aclaraciones" id="aclaraciones" rows="2" class="form-input resize-none"></textarea>
           </div>
         </div>
       </div>
 
       <!-- Cotizador dinámico -->
-      <div id="shipping-options-wrapper" class="bg-celeste-50 rounded-xl p-4 border border-celeste-100 hidden">
-        <p class="text-xs font-bold text-celeste-700 mb-3 uppercase tracking-wider flex items-center justify-between">
+      <div id="shipping-options-wrapper" class="hidden border border-celeste-200 bg-celeste-50 p-4">
+        <p class="mb-3 flex items-center justify-between font-technical text-xs font-bold uppercase tracking-wider text-celeste-800">
           <span>Opciones de Envío</span>
-          <span id="shipping-loader" class="hidden w-3 h-3 rounded-full border-2 border-celeste-500 border-t-transparent animate-spin"></span>
+          <span id="shipping-loader" class="hidden h-3 w-3 rounded-full border-2 border-celeste-700 border-t-transparent animate-spin"></span>
         </p>
         <div id="shipping-options-container" class="space-y-2">
           <!-- Opciones inyectadas vía JS -->
@@ -181,21 +184,21 @@
     </form>
 
     <!-- Footer Paso 2 -->
-    <div class="border-t border-gray-100 bg-white px-6 py-5 flex-shrink-0 shadow-[0_-10px_20px_rgba(0,0,0,0.03)] z-10">
-      <div class="flex justify-between text-sm text-gray-500 mb-1">
+    <div class="z-10 flex-shrink-0 border-t-2 border-black bg-white px-5 py-4">
+      <div class="mb-1 flex justify-between text-sm text-gray-700">
         <span>Productos</span>
         <span id="cart-subtotal-2">$0</span>
       </div>
-      <div class="flex justify-between text-sm text-gray-500 mb-3">
+      <div class="mb-3 flex justify-between text-sm text-gray-700">
         <span>Envío</span>
         <span id="cart-shipping-cost">$0</span>
       </div>
-      <div class="flex justify-between text-lg font-black text-gray-900 mb-4 border-t border-gray-100 pt-3">
+      <div class="mb-4 flex justify-between border-t border-gray-300 pt-3 font-technical text-lg font-bold text-gray-900">
         <span>Total a Pagar</span>
         <span id="cart-total-final">$0</span>
       </div>
       
-      <button id="checkout-btn" class="btn-primary w-full text-base py-4 flex items-center justify-center gap-2 opacity-90 transition-all">
+      <button id="checkout-btn" class="btn-primary w-full py-4 text-base flex items-center justify-center gap-2 opacity-90 transition-all">
         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
         </svg>
@@ -206,12 +209,6 @@
   </div>
 
 </aside>
-
-<style>
-  .form-input {
-    @apply w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-celeste-500 focus:border-transparent text-gray-900;
-  }
-</style>
 
 <script>
   import { cartItems, cartSubtotal, cartOpen, closeCart, removeFromCart, updateQuantity, clearCart } from '../lib/cart';
@@ -251,6 +248,7 @@
 
     let shippingCost = 0;
     let selectedShippingMethod = '';
+    let previousFocus: HTMLElement | null = null;
 
     function formatPrice(n: number) {
       return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0 }).format(n);
@@ -258,16 +256,29 @@
 
     // --- DRAWER TOGGLE ---
     function openDrawer() {
+      if (drawer!.classList.contains('translate-x-full')) {
+        previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      }
+      drawer!.setAttribute('aria-hidden', 'false');
+      drawer!.setAttribute('aria-modal', 'true');
       drawer!.classList.remove('translate-x-full');
       overlay!.classList.remove('hidden');
       setTimeout(() => overlay!.classList.remove('opacity-0'), 10);
       document.body.style.overflow = 'hidden';
+      closeBtn?.focus({ preventScroll: true });
     }
 
     function closeDrawer() {
+      const focusTarget = previousFocus;
+      previousFocus = null;
+      drawer!.setAttribute('aria-hidden', 'true');
+      drawer!.setAttribute('aria-modal', 'false');
       drawer!.classList.add('translate-x-full');
       overlay!.classList.add('opacity-0');
-      setTimeout(() => overlay!.classList.add('hidden'), 300);
+      setTimeout(() => {
+        overlay!.classList.add('hidden');
+        focusTarget?.focus({ preventScroll: true });
+      }, 200);
       closeCart();
       document.body.style.overflow = '';
     }
@@ -280,6 +291,11 @@
 
     closeBtn.addEventListener('click', closeDrawer);
     overlay.addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || drawer!.classList.contains('translate-x-full')) return;
+      event.preventDefault();
+      closeDrawer();
+    });
 
     // --- NAVIGATION STEPS ---
     skipToStep2Btn.addEventListener('click', () => {
@@ -327,22 +343,22 @@
         }
 
         const row = document.createElement('div');
-        row.className = 'cart-item-row flex gap-4 items-start py-3 border-b border-gray-50';
+        row.className = 'cart-item-row flex items-start gap-4 border-b border-gray-200 py-3';
         row.innerHTML = `
-          <img src="${item.image}" alt="${item.name}" class="w-16 h-20 object-cover rounded-lg flex-shrink-0 bg-gray-100" width="64" height="80" loading="lazy" />
+          <img src="${item.image}" alt="${item.name}" class="h-20 w-16 flex-shrink-0 border border-gray-300 bg-gray-100 object-cover" width="64" height="80" loading="lazy" />
           <div class="flex-grow min-w-0">
-            <p class="font-semibold text-gray-900 text-sm leading-tight truncate">${item.name}</p>
+            <p class="truncate font-technical text-sm font-bold leading-tight text-gray-900">${item.name}</p>
             ${talleText}
-            <p class="text-gray-900 font-bold text-sm mt-0.5">${formatPrice(lineTotal)}</p>
+            <p class="mt-0.5 font-technical text-sm font-bold text-gray-900">${formatPrice(lineTotal)}</p>
             ${pricingHint}
             <div class="flex items-center gap-2 mt-1.5">
               <button data-pid="${item.productId}" data-size="${item.size}" data-color="${item.color || ''}" data-action="dec"
-                class="w-6 h-6 rounded-md bg-gray-50 flex items-center justify-center text-gray-500 hover:bg-celeste-50 hover:text-celeste-600 qty-btn">−</button>
-              <span class="text-xs font-semibold w-4 text-center">${item.quantity}</span>
+                class="qty-btn inline-flex h-11 w-11 items-center justify-center border border-gray-400 bg-white font-bold text-gray-900 transition-colors hover:border-black hover:bg-black hover:text-white" aria-label="Disminuir cantidad de ${item.name}">−</button>
+              <span class="w-6 text-center text-sm font-bold text-gray-900">${item.quantity}</span>
               <button data-pid="${item.productId}" data-size="${item.size}" data-color="${item.color || ''}" data-action="inc"
-                class="w-6 h-6 rounded-md bg-gray-50 flex items-center justify-center text-gray-500 hover:bg-celeste-50 hover:text-celeste-600 qty-btn">+</button>
+                class="qty-btn inline-flex h-11 w-11 items-center justify-center border border-gray-400 bg-white font-bold text-gray-900 transition-colors hover:border-black hover:bg-black hover:text-white" aria-label="Aumentar cantidad de ${item.name}">+</button>
               <button data-pid="${item.productId}" data-size="${item.size}" data-color="${item.color || ''}" data-action="remove"
-                class="ml-auto text-gray-300 hover:text-red-400 p-1 remove-btn">
+                class="remove-btn ml-auto inline-flex h-11 w-11 items-center justify-center text-gray-700 transition-colors hover:bg-red-50 hover:text-red-700" aria-label="Quitar ${item.name} del carrito">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                 </svg>
@@ -725,7 +741,8 @@
           checkoutError.classList.remove('hidden');
           shippingWrapper.scrollIntoView({ behavior: 'smooth', block: 'center' });
         } else if (firstInvalidField) {
-          firstInvalidField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const invalidField = firstInvalidField as HTMLElement;
+          invalidField.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
         return;
       }

@@ -6,7 +6,7 @@ import igImg from '../assets/images/instagram.png';
 // Footer
 ---
 
-<footer class="bg-[#1a1a1a] text-white">
+<footer class="bg-ink text-white">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
     <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
       <!-- Brand -->
@@ -30,7 +30,7 @@ import igImg from '../assets/images/instagram.png';
             href="https://www.instagram.com/patriagrande.tuc/"
             target="_blank"
             rel="noopener noreferrer"
-            class="text-gray-400 hover:text-celeste-400 transition-colors inline-block"
+            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-gray-400 transition-colors hover:text-celeste-300"
             aria-label="Instagram Patria Grande Tucumán"
           >
             <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
@@ -41,7 +41,7 @@ import igImg from '../assets/images/instagram.png';
             href={`https://wa.me/${import.meta.env.PUBLIC_WHATSAPP_NUMBER || "5493814422077"}`}
             target="_blank"
             rel="noopener"
-            class="text-gray-400 hover:text-celeste-400 transition-colors"
+            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-gray-400 transition-colors hover:text-celeste-300"
             aria-label="WhatsApp"
           >
             <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
@@ -56,7 +56,7 @@ import igImg from '../assets/images/instagram.png';
       <!-- Links -->
       <div>
         <h3
-          class="font-semibold text-white mb-4 text-sm uppercase tracking-wider"
+          class="mb-4 font-technical text-sm font-bold uppercase tracking-wider text-white"
         >
           Navegación
         </h3>
@@ -64,25 +64,25 @@ import igImg from '../assets/images/instagram.png';
           <li>
             <a
               href="/"
-              class="text-gray-400 hover:text-celeste-400 text-sm transition-colors"
+              class="inline-flex min-h-[44px] min-w-[44px] items-center text-gray-300 text-sm transition-colors hover:text-celeste-300"
               >Inicio</a>
           </li>
           <li>
             <a
               href="/tienda"
-              class="text-gray-400 hover:text-celeste-400 text-sm transition-colors"
+              class="inline-flex min-h-[44px] min-w-[44px] items-center text-gray-300 text-sm transition-colors hover:text-celeste-300"
               >Tienda</a>
           </li>
           <li>
             <a
               href="/#lookbook"
-              class="text-gray-400 hover:text-celeste-400 text-sm transition-colors"
+              class="inline-flex min-h-[44px] min-w-[44px] items-center text-gray-300 text-sm transition-colors hover:text-celeste-300"
               >La remera en acción</a>
           </li>
           <li>
             <a
               href="/#valores"
-              class="text-gray-400 hover:text-celeste-400 text-sm transition-colors"
+              class="inline-flex min-h-[44px] min-w-[44px] items-center text-gray-300 text-sm transition-colors hover:text-celeste-300"
               >Nosotros</a>
           </li>
         </ul>
@@ -91,12 +91,12 @@ import igImg from '../assets/images/instagram.png';
       <!-- Contacto -->
       <div>
         <h3
-          class="font-semibold text-white mb-4 text-sm uppercase tracking-wider"
+          class="mb-4 font-technical text-sm font-bold uppercase tracking-wider text-white"
         >
           Contacto
         </h3>
         <ul class="space-y-3">
-          <li class="flex items-center gap-2 text-sm text-gray-400">
+          <li class="flex min-h-[44px] items-center gap-2 text-sm text-gray-300">
             <svg
               class="h-4 w-4 text-celeste-400 flex-shrink-0"
               fill="currentColor"
@@ -108,10 +108,10 @@ import igImg from '../assets/images/instagram.png';
             </svg>
             <a
               href="tel:+5493814422077"
-              class="hover:text-celeste-400 transition-colors">381 442-2077</a
+              class="inline-flex min-h-[44px] items-center transition-colors hover:text-celeste-300">381 442-2077</a
             >
           </li>
-          <li class="text-sm text-gray-400">Tucumán, Argentina</li>
+          <li class="flex min-h-[44px] items-center text-sm text-gray-300">Tucumán, Argentina</li>
         </ul>
       </div>
     </div>
@@ -121,10 +121,10 @@ import igImg from '../assets/images/instagram.png';
       class="border-t border-gray-800 mt-12 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left"
     >
       <div class="space-y-2">
-        <p class="text-gray-500 text-xs">
+        <p class="text-gray-400 text-xs">
           © {new Date().getFullYear()} Tuc-Humano. Todos los derechos reservados.
         </p>
-        <p class="text-gray-600 text-[10px]">
+        <p class="text-gray-400 text-xs">
           Sitio Web Oficial de Tuc-Humano
         </p>
       </div>
@@ -134,7 +134,7 @@ import igImg from '../assets/images/instagram.png';
           href="https://www.argentina.gob.ar/produccion/defensadelconsumidor/formulario" 
           target="_blank" 
           rel="noopener noreferrer" 
-          class="text-gray-500 hover:text-celeste-400 text-xs transition-colors underline underline-offset-2"
+          class="inline-flex min-h-[44px] items-center text-gray-300 text-xs transition-colors underline underline-offset-2 hover:text-celeste-300"
         >
           Defensa de las y los consumidores
         </a>

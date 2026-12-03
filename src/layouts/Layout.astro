@@ -2,7 +2,6 @@
 import '../styles/global.css';
 import '@fontsource/anton';
 import '@fontsource-variable/space-grotesk';
-import '@fontsource-variable/inter';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import WhatsAppButton from '../components/WhatsAppButton.astro';
@@ -39,6 +38,7 @@ const pageTitle = title.includes('Indumentaria Peronista')
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="icon" type="image/png" sizes="512x512" href="/android-chrome-512x512.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
@@ -76,11 +76,10 @@ const pageTitle = title.includes('Indumentaria Peronista')
     <style is:inline>
       @font-face { font-family: 'Anton'; font-display: swap; }
       @font-face { font-family: 'Space Grotesk Variable'; font-display: swap; }
-      @font-face { font-family: 'Inter Variable'; font-display: swap; }
       /* Prevent layout shift on header */
       #main-header { min-height: 64px; }
       /* Prevent CLS on hero */
-      .hero-slide img, .hero-slide picture { width: 100%; height: 100%; object-fit: cover; }
+      .hero-slide img, .hero-slide picture { width: 100%; height: 100%; object-fit: contain; }
     </style>
   </head>
   <body class="min-h-screen flex flex-col">
