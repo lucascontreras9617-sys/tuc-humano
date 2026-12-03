@@ -1,4 +1,6 @@
 // src/lib/shippingCalculator.ts
+// Cotizador de envío: función pura, sin red ni estado, que se ejecuta en el
+// navegador (ver docs/adr/0003-cotizador-de-envio.md).
 // Tarifas PAQ.AR desde Tucumán (CP 4000). La tabla se genera desde
 // data/tarifas-paqar.xlsx con `npm run generate:tarifas`.
 import { TARIFAS_PAQAR } from './tarifasPaqar';
@@ -40,81 +42,48 @@ export function getProvinciaPorCP(cpDestino: string): string | null {
   return null;
 }
 
-// --- Interfaces del carrito ---
-export interface CalcCartItem {
+export interface OpcionEnvio {
   nombre: string;
-  cantidad: number;
-  pesoUnitario: number;   // kg
-  largoUnitario: number;  // cm
-  anchoUnitario: number;  // cm
-  altoUnitario: number;   // cm
+  /** Precio en pesos argentinos. */
+  precio: number;
+  dias: string;
 }
 
-export interface ShippingResult {
-  provincia: string;
-  expresoSucursal: number;
-  clasicoSucursal: number;
-  expresoDomicilio: number;
-  clasicoDomicilio: number;
-  valido: boolean;
-  mensaje?: string;
-}
+export type ResultadoCotizacion =
+  | { ok: true; provincia: string; opciones: OpcionEnvio[] }
+  | { ok: false; error: string };
 
-export function calcularEnvio(
-  items: CalcCartItem[],
-  cpDestino: string
-): ShippingResult {
-  const emptyResult: ShippingResult = {
-    provincia: '', expresoSucursal: 0, clasicoSucursal: 0,
-    expresoDomicilio: 0, clasicoDomicilio: 0, valido: false,
-  };
-
-  if (!cpDestino || cpDestino.length < 4) {
-    return { ...emptyResult, mensaje: 'Ingresá tu código postal' };
+/**
+ * Devuelve las opciones de envío de PAQ.AR para un destino.
+ *
+ * El precio depende solo de la provincia: no de la cantidad ni del tipo de
+ * producto (comportamiento documentado en el ADR 0003). La provincia se toma
+ * del formulario; si no viene, se deduce del código postal.
+ *
+ * El resultado es informativo: si algún día se guardan pedidos o se cobra
+ * online, el servidor tiene que recalcularlo y no confiar en el navegador.
+ */
+export function cotizarEnvio({ cp, provincia }: { cp: string; provincia?: string }): ResultadoCotizacion {
+  if (!cp || cp.length < 4) {
+    return { ok: false, error: 'Código postal inválido.' };
   }
 
-  const provincia = getProvinciaPorCP(cpDestino);
-  if (!provincia) {
-    return { ...emptyResult, mensaje: 'Código postal no reconocido' };
+  const provinciaFinal = provincia || getProvinciaPorCP(cp);
+  if (!provinciaFinal) {
+    return { ok: false, error: `No se pudo determinar la provincia para el CP ${cp}.` };
   }
 
-  const tarifa = TARIFAS_PAQAR[provincia];
+  const tarifa = TARIFAS_PAQAR[provinciaFinal];
   if (!tarifa) {
-    return { ...emptyResult, mensaje: `No hay tarifas para ${provincia}` };
+    return { ok: false, error: `No hay tarifas para ${provinciaFinal}` };
   }
 
   return {
-    provincia,
-    expresoSucursal: tarifa.expresoSuc,
-    clasicoSucursal: tarifa.clasicoSuc,
-    expresoDomicilio: tarifa.expresoDom,
-    clasicoDomicilio: tarifa.clasicoDom,
-    valido: true,
+    ok: true,
+    provincia: provinciaFinal,
+    opciones: [
+      { nombre: 'Clásico a Domicilio (PAQ.AR · 2-5 días)', precio: tarifa.clasicoDom, dias: '2-5 días hábiles' },
+      { nombre: 'Clásico a Sucursal (PAQ.AR · 2-5 días)', precio: tarifa.clasicoSuc, dias: '2-5 días hábiles' },
+    ],
   };
 }
-
-// Calcula envío usando la provincia directamente (sin derivar del CP)
-export function calcularEnvioPorProvincia(
-  items: CalcCartItem[],
-  provincia: string
-): ShippingResult {
-  const emptyResult: ShippingResult = {
-    provincia: '', expresoSucursal: 0, clasicoSucursal: 0,
-    expresoDomicilio: 0, clasicoDomicilio: 0, valido: false,
-  };
-
-  const tarifa = TARIFAS_PAQAR[provincia];
-  if (!tarifa) {
-    return { ...emptyResult, mensaje: `No hay tarifas para ${provincia}` };
-  }
-
-  return {
-    provincia,
-    expresoSucursal: tarifa.expresoSuc,
-    clasicoSucursal: tarifa.clasicoSuc,
-    expresoDomicilio: tarifa.expresoDom,
-    clasicoDomicilio: tarifa.clasicoDom,
-    valido: true,
-  };
-}
-
