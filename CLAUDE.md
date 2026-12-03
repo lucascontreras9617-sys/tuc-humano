@@ -23,6 +23,8 @@ Objetivo actual: profesionalizar el repo para el portfolio full stack del autor.
   (Vercel, Supabase, GitHub) sin pedir permiso antes. Ojo con comandos que los
   crean como efecto secundario (p. ej. `vercel curl` crea un "Protection Bypass
   for Automation" en el proyecto).
+- Previews de Vercel: no crear bypass ni otros secretos para probarlos. Pasar el
+  link y qué probar; el autor verifica en el navegador con su sesión.
 - No reescribir el historial ni hacer force-push. Nunca pushear a `main`.
 - No publicar en producción nada que dependa de variables que todavía no estén
   cargadas en Vercel. No mergear la Fase 2 hasta que el autor confirme que las cargó.
@@ -45,8 +47,10 @@ Fuera de alcance por ahora: guardar pedidos en la base (datos de clientes).
 
 | Fase | Rama | Contenido | Estado |
 |---|---|---|---|
-| 0 | `chore/fase-0-base-repo` | Orden del repo, scripts, data/, gitleaks, Node 26 | ✅ Terminada, PR #1 abierto (revisión manual del diseño pendiente) |
-| 0.5 | — | Astro 4 → 7 y `@astrojs/vercel` 7 → 12 en un PR propio, siguiendo las guías de migración oficiales **versión por versión** (4→5→6→7). Borrar el parche `scripts/fix-vercel-runtime.mjs`. `npm audit` sin vulnerabilidades altas ni críticas. Decidir con un ADR: cotizador de envío en el navegador y sitio 100 % estático (opción B) o mantener la función | Pendiente — empieza después de mergear el PR #1 y antes de la Fase 1 |
+| 0 | `chore/fase-0-base-repo` | Orden del repo, scripts, data/, gitleaks, Node 26 | ✅ Mergeada (PR #1, `03c158b`); producción verificada |
+| 0.5 | `chore/fase-0.5-astro-7` | Astro 4 → 7 y `@astrojs/vercel` 7 → 12, siguiendo las guías de migración oficiales **versión por versión** (4→5→6→7). Tailwind 3 vía PostCSS (Tailwind 4: opcional, más adelante). Borrar el parche `scripts/fix-vercel-runtime.mjs`. `npm audit` sin vulnerabilidades altas ni críticas. **Sin arreglar hallazgos**: las diferencias en las capturas solo pueden venir de la migración | 🚧 En curso |
+| 0.6 | — | PR aparte: ADR `docs/adr/0003-cotizador-de-envio.md` + implementación de la opción B (cotizador en el navegador, sitio 100 % estático, sin función ni adapter). **B aprobada en principio.** El ADR debe decir: si en el futuro se guardan pedidos del lado del servidor, el servidor recalcula el envío y no confía en el monto del navegador | Pendiente |
+| 0.7 | — | PR "fixes de checkout": hallazgos 1–4 de la revisión manual (ver abajo) | Pendiente |
 | 1 | — | Base como código: `supabase link` + `db pull`, `seed.sql` (todos los productos, precios de producción), RLS documentada, tipos generados | Pendiente |
 | 2 | — | Sitio lee de Supabase en el build, Zod, sin catálogo duplicado ni placeholder, secret key solo en servidor, revisión de endpoints, lista de variables para Vercel | Pendiente |
 | 3 | — | Deploy hook de Vercel; mitigación de la pausa del plan free de Supabase | Pendiente |
@@ -88,14 +92,33 @@ que escanear solo los commits del PR (o usar un baseline).
 
 ## Pendientes y hallazgos anotados para fases siguientes
 
+### Revisión manual del diseño (PR #1)
+
+1. **[Bug, alta → PR fixes de checkout]** Localidad: al escribir "San Miguel de
+   Tucumán", `handleLocalidadInput` (CartDrawer.astro) hace match exacto con
+   "San Miguel" a mitad de escritura, corta el texto y después rechaza el CP 4000.
+   Resolver en `change`/`blur` o con selección explícita, y agregar un test e2e
+   para este caso.
+2. **[UX → PR fixes de checkout]** Ficha de producto: COMPRAR aparece antes del
+   talle y la cantidad. Orden correcto: talle → cantidad → COMPRAR.
+3. **[UX → PR fixes de checkout]** El resumen dice "Envío: Gratis" antes de elegir
+   el envío. Cambiarlo por "A elegir".
+4. **[Diseño → PR fixes de checkout]** La tarjeta del arito en /tienda tiene otra
+   tipografía en el título y los botones desalineados.
+5. **[Performance → Fase 4]** `localidadesArgentina.ts` (~1,1 MB) se manda entero
+   al navegador. Cargarlo por provincia o de forma diferida.
+6. **[Robustez → PR de la opción B o Fase 2]** `/api/shipping-calculator` responde
+   500 con el body vacío cuando recibe items con un formato inesperado. Validar con
+   Zod y responder 400 con un mensaje claro.
+
+### Otros
+
 - 🔴 **Prioridad Fase 4:** una variante generada de `libro_argentina_humana` pasa de
   413 kB a **7,3 MB** (PNG de fallback). Revisar formatos/anchos en `<Picture>`.
   Además, sin caché el build regenera 207 variantes y tarda ~17 min.
 - npm 11.21 (Node 26) bloquea por defecto los install scripts de `esbuild` y
   `sharp` (`allowScripts`); funcionan igual por binarios precompilados, pero el
   aviso aparece. Evaluar en Fase 0.5/4.
-- `/api/shipping-calculator` asume `item.name` en cada ítem: un body mal formado
-  da 500 en vez de 400 (revisar en Fase 2).
 - `NUEVA REMERA/` se sacó del repo (`git rm --cached`); si se usan las fotos, van
   optimizadas en un PR propio.
 - `schema.sql`, `update-database.sql`, `supabase_products.csv`: se reemplazan en
