@@ -174,7 +174,6 @@
       <div id="shipping-options-wrapper" class="hidden border border-celeste-200 bg-celeste-50 p-4">
         <p class="mb-3 flex items-center justify-between font-technical text-xs font-bold uppercase tracking-wider text-celeste-800">
           <span>Opciones de Envío</span>
-          <span id="shipping-loader" class="hidden h-3 w-3 rounded-full border-2 border-celeste-700 border-t-transparent animate-spin"></span>
         </p>
         <div id="shipping-options-container" class="space-y-2">
           <!-- Opciones inyectadas vía JS -->
@@ -213,6 +212,7 @@
 <script>
   import { cartItems, cartSubtotal, cartOpen, closeCart, removeFromCart, updateQuantity, clearCart } from '../lib/cart';
   import { LOCALIDADES_POR_PROVINCIA } from '../lib/localidadesArgentina';
+  import { cotizarEnvio, type OpcionEnvio } from '../lib/shippingCalculator';
 
   document.addEventListener('astro:page-load', () => {
     const drawer = document.getElementById('cart-drawer');
@@ -239,7 +239,6 @@
     const cpInput = document.getElementById('cp-input') as HTMLInputElement;
     const shippingWrapper = document.getElementById('shipping-options-wrapper')!;
     const shippingContainer = document.getElementById('shipping-options-container')!;
-    const shippingLoader = document.getElementById('shipping-loader')!;
     const subtotalEl2 = document.getElementById('cart-subtotal-2')!;
     const shippingCostEl = document.getElementById('cart-shipping-cost')!;
     const finalTotalEl = document.getElementById('cart-total-final')!;
@@ -417,11 +416,11 @@
       validateForm();
     }
 
-    function injectShippingOptions(options: any[]) {
+    function injectShippingOptions(options: OpcionEnvio[]) {
       shippingContainer.innerHTML = '';
-      
+
       const isTucuman = provinciaSelect.value === 'Tucumán' || cpInput.value.startsWith('40') || cpInput.value.startsWith('41');
-      let finalOptions = [...options];
+      let finalOptions: OpcionEnvio[] = [...options];
 
       if (isTucuman) {
         finalOptions.unshift({
@@ -462,39 +461,29 @@
       validateForm();
     }
 
-    async function calculateShipping() {
+    // Cotización en el navegador, sin red (ADR 0003). El monto es informativo:
+    // el grupo confirma el total por WhatsApp antes de pedir la transferencia.
+    function calculateShipping() {
       const cp = cpInput.value.trim();
       if (cp.length < 4) return;
 
-      shippingLoader.classList.remove('hidden');
       shippingWrapper.classList.remove('hidden');
-      shippingContainer.innerHTML = '<p class="text-sm text-gray-400 p-2 text-center">Calculando envíos...</p>';
-      
-      try {
-        const items = cartItems.get();
-        const provincia = provinciaSelect.value;
-        const res = await fetch('/api/shipping-calculator', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ cp_destino: cp, provincia, items })
-        });
-        const data = await res.json();
 
-        if (data.error) {
-          shippingContainer.innerHTML = `<p class="text-xs text-red-500 p-2 font-semibold">${data.error}</p>`;
-          shippingCost = 0;
-          selectedShippingMethod = '';
-        } else {
-          injectShippingOptions(data.options);
-        }
-      } catch {
-        shippingContainer.innerHTML = '<p class="text-xs text-red-500 p-2">Error de conexión base.</p>';
+      const resultado = cartItems.get().length
+        ? cotizarEnvio({ cp, provincia: provinciaSelect.value })
+        : { ok: false as const, error: 'No hay productos para calcular el envío' };
+
+      if (resultado.ok) {
+        injectShippingOptions(resultado.opciones);
+      } else {
+        const mensaje = document.createElement('p');
+        mensaje.className = 'text-xs text-red-500 p-2 font-semibold';
+        mensaje.textContent = resultado.error;
+        shippingContainer.replaceChildren(mensaje);
         shippingCost = 0;
         selectedShippingMethod = '';
-      } finally {
-        shippingLoader.classList.add('hidden');
-        updateTotalUI();
       }
+      updateTotalUI();
     }
 
     function getSelectedLocalityOption() {
