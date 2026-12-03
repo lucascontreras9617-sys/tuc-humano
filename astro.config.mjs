@@ -1,14 +1,12 @@
 import { defineConfig } from 'astro/config';
-import tailwind from '@astrojs/tailwind';
-import vercel from '@astrojs/vercel/serverless';
+import vercel from '@astrojs/vercel';
 
 import sitemap from '@astrojs/sitemap';
 
 export default defineConfig({
   site: 'https://tuc-humano.com.ar',
-  output: 'hybrid',
   adapter: vercel(),
-  integrations: [tailwind(), sitemap()],
+  integrations: [sitemap()],
   image: {
     service: { entrypoint: 'astro/assets/services/sharp' },
     remotePatterns: [{ protocol: 'https' }],
@@ -20,11 +18,6 @@ export default defineConfig({
   vite: {
     build: {
       cssCodeSplit: true,
-      rollupOptions: {
-        output: {
-          manualChunks: { 'vendor': [] },
-        },
-      },
     },
   },
   server: {

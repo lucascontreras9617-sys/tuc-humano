@@ -6,7 +6,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import WhatsAppButton from '../components/WhatsAppButton.astro';
 import CartDrawer from '../components/CartDrawer.astro';
-import { ViewTransitions } from 'astro:transitions';
+import { ClientRouter } from 'astro:transitions';
 
 import logoWebp from '../assets/images/logo_y_marca_de_la_pagina.webp';
 
@@ -52,7 +52,7 @@ const pageTitle = title.includes('Indumentaria Peronista')
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
-    <ViewTransitions />
+    <ClientRouter />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
