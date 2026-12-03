@@ -1,6 +1,14 @@
-# Configuración de gitleaks: reglas por defecto + excepciones del proyecto.
+# Configuración de gitleaks: reglas por defecto + reglas y excepciones del proyecto.
 [extend]
 useDefault = true
+
+# Las claves nuevas de Supabase (sb_secret_…) no tienen regla propia en
+# gitleaks; la regla genérica depende de la entropía y puede no detectarlas.
+[[rules]]
+id = "supabase-secret-key"
+description = "Supabase secret key (sb_secret_…)"
+regex = '''sb_secret_[A-Za-z0-9_-]{20,}'''
+keywords = ["sb_secret_"]
 
 [allowlist]
 description = "Archivos sin secretos reales"
