@@ -54,7 +54,7 @@ Fuera de alcance por ahora: guardar pedidos en la base (datos de clientes).
 | ↳ | | **Línea de base visual de la Fase 0.5: `~/tuc-humano-baseline/`** (fuera del repo, no se commitea; ver su README). `bash ~/tuc-humano-baseline/tools/run-check.sh <etiqueta>` hace build con Node 26, 16 capturas, comparación píxel a píxel, texto/head, sitemap y los 6 casos de la (ex) API. `tools/capture-quote.mjs` captura el cotizador en el carrito (Tucumán/4000 y CABA/1425); referencia de la Fase 0.6 en `runs/fase06-base/` (main @ `2b45e17`, Astro 7). Node 26.14.0 durable en `~/.local/share/node-v26.14.0-linux-x64` (el Node del sistema es 24). Al cerrar cada versión: resumen corto (build, capturas cambiadas /16 con diff, head/texto/sitemap, cotizador); si algo visual no se puede explicar, frenar y consultar | |
 | 0.6 | `refactor/fase-0.6-sitio-estatico` | ADR `docs/adr/0003-cotizador-de-envio.md` + opción B: cotizador en el navegador, sitio 100 % estático. Eliminar el adapter, el parche `scripts/fix-vercel-runtime.mjs` y la dependencia de `tar`. Regla del ADR: si en el futuro se guardan pedidos o se cobra online, el servidor recalcula envío y precios y no confía en el navegador | ✅ Terminada, PR #3 aprobado (preview verificado por el autor: cotizador sin requests a /api, rutas con y sin barra, 404, sitemap); ADR 0003 aceptado. Mergear en horario de poco tráfico, por las pestañas viejas. ADR (`364de73`), `cotizarEnvio` (`40565e1`), carrito sin fetch (`00c3b19`), sin API (`9781e7e`), sin adapter ni parche (`7456bdf`). `npm audit`: **0** |
 | 0.7 | `fix/fase-0.7-checkout` | PR "fixes de checkout": hallazgos 1–4 y 7–13 de las revisiones manuales (ver abajo) + tests e2e con Playwright + migración de carritos guardados | ✅ Terminada, PR #4 abierto. Un commit por hallazgo; `npm run test:e2e` 26/26 (los 11 tests fallan contra main @ `20408c5`). Decisiones del autor: nombre "Arito de Alpaca Pañuelo de la Memoria \| Tuc-Humano" (slug sin cambios; en Supabase ya estaba así, sin UPDATE); ninguna opción de envío preseleccionada; link directo a `api.whatsapp.com/send` |
-| 1 | `feat/fase-1-db-como-codigo` | Base como código: migración inicial (volcado de solo lectura), columnas del catálogo + pack + `updated_at`, RLS y `REVOKE`, migración de **datos** con los 6 productos de producción (una vez), `seed.sql` **solo local**, tipos generados (`npm run db:types`), verificador `npm run db:check-rls`, `supabase/README.md` | 🚧 Probado en la base local (12/12; sitio leyendo la base = producción, 0 diferencias). **Falta aplicar en la base real con OK del autor** (repair de la inicial + `db push --remote`, sin seed). Respaldo y vuelta atrás en `~/tuc-humano-backups/` |
+| 1 | `feat/fase-1-db-como-codigo` | Base como código: migración inicial (volcado de solo lectura), columnas del catálogo + pack + `updated_at`, RLS y `REVOKE`, migración de **datos** con los 6 productos de producción (una vez), `seed.sql` **solo local**, tipos generados (`npm run db:types`), verificador `npm run db:check-rls`, `supabase/README.md` | ✅ Terminada, PR abierto. **Aplicada en la base real el 2026-12-03** con OK del autor (repair de la inicial + `db push --remote`, sin seed): `db diff --remote` vacío, `db:check-rls` 10/10, datos = producción, build leyendo la base real = producción (0 diferencias). Respaldos y vuelta atrás en `~/tuc-humano-backups/` |
 | 2 | — | Sitio lee de Supabase en el build, Zod, sin catálogo duplicado ni placeholder, secret key solo en servidor, revisión de endpoints, lista de variables para Vercel | Pendiente |
 | 3 | — | Deploy hook de Vercel; mitigación de la pausa del plan free de Supabase | Pendiente |
 | 4 | — | CI (lint, `astro check`, build, gitleaks), tests (Zod, precios, envío), Lighthouse ≥ 90 | Pendiente |
@@ -80,10 +80,15 @@ Fuera de alcance por ahora: guardar pedidos en la base (datos de clientes).
   El parche `fix-vercel-runtime.mjs` de la Fase 0 ya no existe.
 - `prepare` es `git config core.hooksPath .githooks || true` para no romper el
   install en Vercel/CI (sin carpeta .git).
+- Base como código (Fase 1): `supabase/` (migraciones, `seed.sql` solo local,
+  README), `npm run db:types`, `npm run db:check-rls [-- --local]`. CLI con
+  `npx supabase` (3.2.0); en la 3.x el destino por defecto es la base local: para la
+  real, `--remote` (y `--yes` solo con OK del autor).
 - Variables en `.env`: `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY`
   (publishable, `sb_publishable_…`), `SUPABASE_SERVICE_ROLE_KEY` (secret,
   `sb_secret_…`), más `PUBLIC_SITE_URL`, `PUBLIC_WHATSAPP_NUMBER`,
-  `PUBLIC_POSTAL_CODE_ORIGIN`. Vercel hoy no tiene ninguna variable.
+  `PUBLIC_POSTAL_CODE_ORIGIN`, `SUPABASE_DB_PASSWORD` (para `supabase link`/`db`).
+  Vercel hoy no tiene ninguna variable.
 
 ## Incidente de claves (cerrado)
 
