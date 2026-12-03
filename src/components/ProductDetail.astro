@@ -297,8 +297,12 @@ const productForClient = {
                   data-stock={stock}
                   disabled={stock === 0}
                   title={stock === 0 ? 'Sin stock' : 'Stock: ' + stock}
+                  aria-label={`Talle ${label}`}
+                  aria-describedby={`size-stock-${label}`}
+                  aria-pressed="false"
                 >
                   {label}
+                  <span id={`size-stock-${label}`} class="sr-only">{stock === 0 ? 'Sin stock' : `Stock: ${stock}`}</span>
                 </button>
               ))}
             </div>
@@ -473,8 +477,12 @@ const productForClient = {
             const b = e.currentTarget as HTMLButtonElement;
             if (b.disabled) return;
             
-            document.querySelectorAll('.size-btn').forEach(oldBtn => oldBtn.classList.remove('selected'));
+            document.querySelectorAll('.size-btn').forEach(oldBtn => {
+              oldBtn.classList.remove('selected');
+              oldBtn.setAttribute('aria-pressed', 'false');
+            });
             b.classList.add('selected');
+            b.setAttribute('aria-pressed', 'true');
             
             selectedSize = b.dataset.size || null;
             if (selectedSize) {
