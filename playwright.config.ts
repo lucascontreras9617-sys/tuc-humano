@@ -20,7 +20,8 @@ export default defineConfig({
     { name: 'celular', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
-    command: `npx astro preview --host 127.0.0.1 --port ${PORT}`,
+    // Un solo proceso (ver scripts/preview-e2e.mjs): Playwright lo cierra al terminar.
+    command: `node scripts/preview-e2e.mjs ${PORT}`,
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
