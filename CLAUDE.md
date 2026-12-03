@@ -19,6 +19,10 @@ Objetivo actual: profesionalizar el repo para el portfolio full stack del autor.
   chequear una variable, mostrar como mucho sus primeros 10 caracteres.
   Las claves viven solo en `.env` (ignorado) y en las variables de Vercel, que
   carga el autor.
+- No crear tokens, secretos, credenciales ni recursos en servicios externos
+  (Vercel, Supabase, GitHub) sin pedir permiso antes. Ojo con comandos que los
+  crean como efecto secundario (p. ej. `vercel curl` crea un "Protection Bypass
+  for Automation" en el proyecto).
 - No reescribir el historial ni hacer force-push. Nunca pushear a `main`.
 - No publicar en producción nada que dependa de variables que todavía no estén
   cargadas en Vercel. No mergear la Fase 2 hasta que el autor confirme que las cargó.
