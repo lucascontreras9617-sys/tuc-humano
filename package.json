@@ -7,7 +7,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "prepare": "git config core.hooksPath .githooks",
+    "prepare": "git config core.hooksPath .githooks || true",
     "db:check": "node scripts/check-supabase.mjs",
     "generate:localidades": "node scripts/generate-localidades.mjs",
     "generate:tarifas": "node scripts/generate-tarifas.mjs",
