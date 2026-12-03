@@ -1,12 +1,11 @@
 import { defineConfig } from 'astro/config';
 import tailwind from '@astrojs/tailwind';
-import vercel from '@astrojs/vercel/serverless';
+import vercel from '@astrojs/vercel';
 
 import sitemap from '@astrojs/sitemap';
 
 export default defineConfig({
   site: 'https://tuc-humano.com.ar',
-  output: 'hybrid',
   adapter: vercel(),
   integrations: [tailwind(), sitemap()],
   image: {
