@@ -1,5 +1,6 @@
 // src/lib/localidadesArgentina.ts
-// Código autogenerado a partir de codigos-postales-argentina.xls
+// Código autogenerado a partir de data/codigos-postales-argentina.xls (npm run generate:localidades).
+// No editar a mano: actualizá la planilla y regenerá.
 // Organizado por provincia con localidades y su CP de 4 dígitos correspondiente.
 
 export const LOCALIDADES_POR_PROVINCIA: Record<string, [string, string][]> = {
