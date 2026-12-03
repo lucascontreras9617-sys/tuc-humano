@@ -49,10 +49,10 @@ Fuera de alcance por ahora: guardar pedidos en la base (datos de clientes).
 | Fase | Rama | Contenido | Estado |
 |---|---|---|---|
 | 0 | `chore/fase-0-base-repo` | Orden del repo, scripts, data/, gitleaks, Node 26 | ✅ Mergeada (PR #1, `03c158b`); producción verificada |
-| 0.5 | `chore/fase-0.5-astro-7` | Astro 4 → 7 y `@astrojs/vercel` 7 → 12, siguiendo las guías de migración oficiales **versión por versión** (4→5→6→7). Tailwind 3 vía PostCSS (Tailwind 4: opcional, más adelante). Borrar el parche `scripts/fix-vercel-runtime.mjs`. `npm audit` sin vulnerabilidades altas ni críticas. **Sin arreglar hallazgos**: las diferencias en las capturas solo pueden venir de la migración | ✅ Terminada, PR #2 abierto; preview aprobado en escritorio (falta la prueba en celular del autor). Astro 5 (`87de9e3`), Tailwind vía PostCSS (`9ae9342`), Astro 6 (`e7b454b`), Astro 7.4.13 + adapter 11.0.22 (`b586502`), npm audit 20 → 1 (`a338814`). **Decisión del autor (opción B): se cierra con `@astrojs/vercel` ^11 y el parche**; la 12.0.0 (única que conoce Node 26) salió el 01/12/2026 y la Fase 0.6 elimina el adapter. `^11.0.22` no permite subir solo a 12 |
+| 0.5 | `chore/fase-0.5-astro-7` | Astro 4 → 7 y `@astrojs/vercel` 7 → 12, siguiendo las guías de migración oficiales **versión por versión** (4→5→6→7). Tailwind 3 vía PostCSS (Tailwind 4: opcional, más adelante). Borrar el parche `scripts/fix-vercel-runtime.mjs`. `npm audit` sin vulnerabilidades altas ni críticas. **Sin arreglar hallazgos**: las diferencias en las capturas solo pueden venir de la migración | ✅ Terminada, PR #2 aprobado (preview verificado por el autor en escritorio y en celular a 390 px). Astro 5 (`87de9e3`), Tailwind vía PostCSS (`9ae9342`), Astro 6 (`e7b454b`), Astro 7.4.13 + adapter 11.0.22 (`b586502`), npm audit 20 → 1 (`a338814`). **Decisión del autor (opción B): se cierra con `@astrojs/vercel` ^11 y el parche**; la 12.0.0 (única que conoce Node 26) salió el 01/12/2026 y la Fase 0.6 elimina el adapter. `^11.0.22` no permite subir solo a 12 |
 | ↳ | | **Línea de base visual de la Fase 0.5: `~/tuc-humano-baseline/`** (fuera del repo, no se commitea; ver su README). `bash ~/tuc-humano-baseline/tools/run-check.sh <astro5\|astro6\|astro7>` hace build con Node 26, 16 capturas, comparación píxel a píxel, texto/head, sitemap y los 6 casos del cotizador. Node 26.14.0 durable en `~/.local/share/node-v26.14.0-linux-x64` (el Node del sistema es 24). Al cerrar cada versión: resumen corto (build, capturas cambiadas /16 con diff, head/texto/sitemap, cotizador); si algo visual no se puede explicar, frenar y consultar | |
 | 0.6 | — | PR aparte: ADR `docs/adr/0003-cotizador-de-envio.md` + implementación de la opción B (cotizador en el navegador, sitio 100 % estático, sin función ni adapter). **B aprobada en principio.** El ADR debe decir: si en el futuro se guardan pedidos del lado del servidor, el servidor recalcula el envío y no confía en el monto del navegador. **Tarea obligatoria: eliminar el adapter, el parche `scripts/fix-vercel-runtime.mjs` y la dependencia de `tar`.** Si el ADR decide mantener el cotizador como función, la alternativa es actualizar a `@astrojs/vercel` 12 (ahora, o cuando tenga ≥ 2 semanas); **nunca dejar el parche indefinidamente** | Pendiente |
-| 0.7 | — | PR "fixes de checkout": hallazgos 1–4 y 7–10 de las revisiones manuales (ver abajo) | Pendiente |
+| 0.7 | — | PR "fixes de checkout": hallazgos 1–4 y 7–11 de las revisiones manuales (ver abajo) | Pendiente |
 | 1 | — | Base como código: `supabase link` + `db pull`, `seed.sql` (todos los productos, precios de producción), RLS documentada, tipos generados | Pendiente |
 | 2 | — | Sitio lee de Supabase en el build, Zod, sin catálogo duplicado ni placeholder, secret key solo en servidor, revisión de endpoints, lista de variables para Vercel | Pendiente |
 | 3 | — | Deploy hook de Vercel; mitigación de la pausa del plan free de Supabase | Pendiente |
@@ -132,6 +132,13 @@ que escanear solo los commits del PR (o usar un baseline).
    dejar el stock como descripción (`aria-describedby`).
 10. **[Menor → Fase 0.7]** En `/#valores` quedan activos INICIO y NOSOTROS a la
     vez en el menú (va en la 0.7 porque toca el mismo header).
+11. **[Diseño → Fase 0.7]** `#cart-drawer` cerrado deja ver una franja negra de
+    8 px en el borde derecho de todas las páginas
+    (`shadow-[-8px_0_0_var(--ink)]` + `translate-x-full`, en CartDrawer.astro).
+    Vino con el rediseño del PR #1 y ya está en producción. Aplicar la sombra
+    solo con el drawer abierto o usar `translate-x-[calc(100%+8px)]`. Ojo: las
+    capturas de la línea de base de la Fase 0.5 la incluyen, así que al
+    arreglarlo van a cambiar las 16 a propósito.
 
 ### Otros
 
