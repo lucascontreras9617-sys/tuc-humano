@@ -175,6 +175,9 @@
         <p class="mb-3 flex items-center justify-between font-technical text-xs font-bold uppercase tracking-wider text-celeste-800">
           <span>Opciones de Envío</span>
         </p>
+        <p id="shipping-error" role="alert" class="mb-3 hidden border-2 border-red-700 bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">
+          Elegí una opción de envío para continuar.
+        </p>
         <div id="shipping-options-container" class="space-y-2">
           <!-- Opciones inyectadas vía JS -->
         </div>
@@ -240,6 +243,7 @@
     const cpInput = document.getElementById('cp-input') as HTMLInputElement;
     const shippingWrapper = document.getElementById('shipping-options-wrapper')!;
     const shippingContainer = document.getElementById('shipping-options-container')!;
+    const shippingError = document.getElementById('shipping-error')!;
     const subtotalEl2 = document.getElementById('cart-subtotal-2')!;
     const shippingCostEl = document.getElementById('cart-shipping-cost')!;
     const finalTotalEl = document.getElementById('cart-total-final')!;
@@ -399,7 +403,10 @@
       const sub = cartSubtotal.get();
       subtotalEl1.textContent = formatPrice(sub);
       subtotalEl2.textContent = formatPrice(sub);
-      shippingCostEl.textContent = shippingCost === 0 ? (selectedShippingMethod ? 'Gratis' : '$0') : formatPrice(shippingCost);
+      // Hallazgo 3: sin una opción elegida, el envío está "A elegir" (no $0 ni Gratis).
+      shippingCostEl.textContent = !selectedShippingMethod
+        ? 'A elegir'
+        : shippingCost === 0 ? 'Gratis' : formatPrice(shippingCost);
       finalTotalEl.textContent = formatPrice(sub + shippingCost);
     }
     const unsubSub = cartSubtotal.subscribe(updateTotalUI);
@@ -410,12 +417,17 @@
       const input = e.currentTarget as HTMLInputElement;
       shippingCost = Number(input.value);
       selectedShippingMethod = input.dataset.name || 'Envío';
+      shippingError.classList.add('hidden');
       updateTotalUI();
       validateForm();
     }
 
+    // Decisión B + hallazgo 12: no se preselecciona ninguna opción. Al recalcular
+    // (p. ej. al cambiar la cantidad) se conserva la elegida si sigue disponible,
+    // con su precio actualizado; si ya no existe, vuelve a "A elegir".
     function injectShippingOptions(options: OpcionEnvio[]) {
       shippingContainer.innerHTML = '';
+      const elegidaAntes = selectedShippingMethod;
 
       const isTucuman = provinciaSelect.value === 'Tucumán' || cpInput.value.startsWith('40') || cpInput.value.startsWith('41');
       let finalOptions: OpcionEnvio[] = [...options];
@@ -428,12 +440,12 @@
         });
       }
 
-      finalOptions.forEach((opt, idx) => {
-        const isChecked = idx === 0;
-        if (isChecked) {
-          shippingCost = opt.precio;
-          selectedShippingMethod = opt.nombre;
-        }
+      const elegida = finalOptions.find((opt) => opt.nombre === elegidaAntes);
+      shippingCost = elegida ? elegida.precio : 0;
+      selectedShippingMethod = elegida ? elegida.nombre : '';
+
+      finalOptions.forEach((opt) => {
+        const isChecked = opt === elegida;
         
         const el = document.createElement('label');
         el.className = 'flex items-start gap-3 p-3 bg-white rounded-lg border border-celeste-100 cursor-pointer hover:border-celeste-300 transition-colors';
@@ -738,9 +750,17 @@
         if (!isValidForm && formAlertBanner) formAlertBanner.classList.remove('hidden');
         
         if (!selectedShippingMethod && isValidForm) {
-          checkoutError.textContent = 'Por favor, calculá el envío con tu C.P. y seleccioná un método.';
-          checkoutError.classList.remove('hidden');
-          shippingWrapper.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const primeraOpcion = shippingContainer.querySelector<HTMLInputElement>('.shipping-radio');
+          if (primeraOpcion && !shippingWrapper.classList.contains('hidden')) {
+            // Decisión B: el error va junto a las opciones, con scroll y foco en la primera.
+            shippingError.classList.remove('hidden');
+            shippingWrapper.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            primeraOpcion.focus({ preventScroll: true });
+          } else {
+            checkoutError.textContent = 'Por favor, calculá el envío con tu C.P. y seleccioná un método.';
+            checkoutError.classList.remove('hidden');
+            shippingWrapper.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
         } else if (firstInvalidField) {
           const invalidField = firstInvalidField as HTMLElement;
           invalidField.scrollIntoView({ behavior: 'smooth', block: 'center' });
