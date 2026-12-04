@@ -2,7 +2,8 @@
 
 Proyecto de Supabase: **tuc-humano** (`jenbskrxpktziiajrbpt`, Postgres 17).
 Supabase es la **única fuente de verdad del catálogo**: el sitio lee `products` en
-el build (Fase 2). Los pedidos **no** se guardan en la base (se envían por WhatsApp).
+el build (`src/lib/catalogo.ts`). Los pedidos **no** se guardan en la base (se envían
+por WhatsApp).
 
 ## Qué hay acá
 
@@ -13,6 +14,7 @@ el build (Fase 2). Los pedidos **no** se guardan en la base (se envían por What
 | `migrations/20261203160100_catalogo_completo.sql` | Columnas `color_variants`, `gallery_images`, pack y `updated_at` (con trigger). |
 | `migrations/20261203160200_permisos_y_rls.sql` | Políticas de acceso y permisos (ver tabla abajo). |
 | `migrations/20261203160300_datos_iniciales_catalogo.sql` | **Migración de datos**: los 6 productos tal como se veían en producción. Se aplica una sola vez. |
+| `migrations/20261203170000_restricciones_products.sql` | `CHECK` de datos (precio, precio tachado, un CHECK de stock por talle, slug kebab-case) y `UNIQUE (slug)`: el panel rechaza un dato inválido al guardarlo y dice qué columna está mal. |
 | `seed.sql` | Datos de prueba **solo para la base local**. |
 
 ## ⚠️ `seed.sql` nunca se corre contra producción
@@ -29,7 +31,7 @@ El catálogo real se cargó una única vez con la migración de datos
 | Columna | Tipo | Notas |
 |---|---|---|
 | `id` | text, PK | `prod-1` … `prod-6`. |
-| `name`, `slug`, `description` | text | El `slug` es la URL de la ficha (`/producto/<slug>`): no cambiarlo, rompe links compartidos. |
+| `name`, `slug`, `description` | text | El `slug` es la URL de la ficha (`/producto/<slug>`): único y en kebab-case. No cambiarlo, rompe links compartidos. |
 | `price`, `old_price` | numeric | En ARS. `old_price` es el precio tachado (opcional). |
 | `image_url`, `image_back_url` | text | Rutas de imágenes del sitio (`/images/…`). |
 | `stock_s`, `stock_m`, `stock_l`, `stock_xl` | bigint | Productos con talles (`has_sizes = true`). |
@@ -58,9 +60,30 @@ pública.
 
 Verificarlo: `npm run db:check-rls` (base real) o `npm run db:check-rls -- --local`.
 
+## Cómo lee el sitio el catálogo
+
+En el build, con la clave **publishable** (`SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY`,
+declaradas en `astro.config.mjs` con `astro:env`, contexto server: nunca llegan al
+navegador). Cada producto activo se valida con Zod (`src/lib/catalogo.schema.ts`).
+
+**El build falla** (y Vercel mantiene el deploy anterior) si:
+- faltan las variables o no tienen el formato esperado;
+- Supabase no responde;
+- no hay productos activos;
+- un producto activo no cumple las reglas (mismas que los `CHECK`, más la forma de
+  `color_variants`/`gallery_images` y el pack completo) o comparte slug con otro;
+- una imagen no existe en el proyecto: `image_url`/`image_back_url` en
+  `src/assets/`; `gallery_images`, las fotos de `color_variants` e `image_url` (si
+  hay galería) en `public/`.
+
+El mensaje dice el `id`, el campo y el motivo. Se corrige en el panel y se vuelve a
+publicar. Un producto **inactivo** no se valida ni se publica.
+
 ## Cambiar precios, stock o productos
 
 Desde el **panel de Supabase** → Table Editor → `products`. No hace falta un PR.
+Las fotos nuevas tienen que estar antes en el repo (`src/assets/images/` y, si se usan
+en galería o colores, también `public/images/`): si no, el build falla.
 `updated_at` registra la edición. El sitio es estático: después de editar hay que
 republicarlo (deploy hook de Vercel, Fase 3).
 

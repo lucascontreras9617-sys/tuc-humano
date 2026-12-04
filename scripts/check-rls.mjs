@@ -30,8 +30,8 @@ if (local) {
   publishable = env.PUBLISHABLE_KEY || env.ANON_KEY;
   secret = env.SECRET_KEY || env.SERVICE_ROLE_KEY;
 } else {
-  url = process.env.PUBLIC_SUPABASE_URL;
-  publishable = process.env.PUBLIC_SUPABASE_ANON_KEY;
+  url = process.env.SUPABASE_URL;
+  publishable = process.env.SUPABASE_PUBLISHABLE_KEY;
   secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
 }
 if (!url || !publishable || !secret) {

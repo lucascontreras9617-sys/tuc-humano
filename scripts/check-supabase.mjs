@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Verifica la conexión con Supabase usando las dos claves del .env:
-//   - PUBLIC_SUPABASE_ANON_KEY  (publishable): lectura pública del catálogo.
+//   - SUPABASE_PUBLISHABLE_KEY  (publishable): lectura pública del catálogo.
 //   - SUPABASE_SERVICE_ROLE_KEY (secret):      acceso de servidor.
 // Solo imprime conteos de filas: nunca valores de claves ni datos de clientes.
 //
@@ -8,14 +8,14 @@
 import 'dotenv/config';
 import { createClient } from '@supabase/supabase-js';
 
-const url = process.env.PUBLIC_SUPABASE_URL;
+const url = process.env.SUPABASE_URL;
 const checks = [
-  { label: 'publishable', key: process.env.PUBLIC_SUPABASE_ANON_KEY, prefix: 'sb_publishable_' },
+  { label: 'publishable', key: process.env.SUPABASE_PUBLISHABLE_KEY, prefix: 'sb_publishable_' },
   { label: 'secret', key: process.env.SUPABASE_SERVICE_ROLE_KEY, prefix: 'sb_secret_' },
 ];
 
 if (!url) {
-  console.error('❌ Falta PUBLIC_SUPABASE_URL en .env');
+  console.error('❌ Falta SUPABASE_URL en .env');
   process.exit(1);
 }
 

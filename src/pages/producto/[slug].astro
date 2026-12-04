@@ -1,19 +1,11 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import ProductDetail from '../../components/ProductDetail.astro';
-import { getProducts, FALLBACK_PRODUCTS } from '../../lib/supabase';
+import { getProducts } from '../../lib/catalogo';
 
 export async function getStaticPaths() {
-  let products: any[] = [];
-  try {
-    products = await getProducts();
-  } catch (e) {
-    // Supabase not configured
-  }
-
-  if (!products || products.length === 0) {
-    products = FALLBACK_PRODUCTS;
-  }
+  // Una página por producto activo de Supabase. Si el catálogo falla, el build se detiene.
+  const products = await getProducts();
 
   return products.map((p) => ({
     params: { slug: p.slug },

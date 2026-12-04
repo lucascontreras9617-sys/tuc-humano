@@ -4,8 +4,8 @@
 
 /**
  * Precio por paquete de un producto (p. ej. los aritos: el par cuesta menos que
- * dos unidades sueltas). Sale del modelo de producto (src/lib/supabase.ts) y,
- * desde la Fase 2, de Supabase. Nunca se escribe a mano en el carrito.
+ * dos unidades sueltas). Sale del catálogo de Supabase (columnas pack_* de
+ * products, ver src/lib/catalogo.schema.ts). Nunca se escribe a mano en el carrito.
  */
 export interface Pack {
   /** Unidades que forman un paquete (2 = par). */

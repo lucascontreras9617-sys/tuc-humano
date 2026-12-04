@@ -27,6 +27,8 @@ Objetivo actual: profesionalizar el repo para el portfolio full stack del autor.
   for Automation" en el proyecto).
 - Previews de Vercel: no crear bypass ni otros secretos para probarlos. Pasar el
   link y qué probar; el autor verifica en el navegador con su sesión.
+- **Base real:** antes de cualquier escritura (`db push`, `migration repair`, SQL
+  en producción) mostrar el SQL exacto y esperar el OK explícito del autor.
 - No reescribir el historial ni hacer force-push. Nunca pushear a `main`.
 - No publicar en producción nada que dependa de variables que todavía no estén
   cargadas en Vercel. No mergear la Fase 2 hasta que el autor confirme que las cargó.
@@ -37,11 +39,12 @@ Objetivo actual: profesionalizar el repo para el portfolio full stack del autor.
 ## Decisión de arquitectura
 
 **Supabase (proyecto `tuc-humano`, ref `jenbskrxpktziiajrbpt`) es la ÚNICA fuente
-de verdad del catálogo.** Hoy el catálogo está duplicado: producción muestra el
-array `FALLBACK_PRODUCTS` de `src/lib/supabase.ts`, y la base tiene solo 5
-productos (falta `prod-6`). Plan: el catálogo se lee de Supabase en el build
-(generación estática), con cliente tipado y clave publishable; si la base no
-responde, el build falla (nunca publicar una tienda vacía).
+de verdad del catálogo** (desde la Fase 2): `src/lib/catalogo.ts` lee `products` en el
+build con el cliente tipado y la clave publishable (`astro:env`, contexto server) y
+valida con Zod (`catalogo.schema.ts`). Validación estricta: ante cualquier problema
+(base caída, catálogo vacío, producto activo inválido, slug repetido, imagen
+inexistente) el build falla y Vercel mantiene el deploy anterior. Ya no hay
+catálogo en código ni `placeholder.supabase.co`.
 
 Fuera de alcance por ahora: guardar pedidos en la base (datos de clientes).
 
@@ -54,9 +57,9 @@ Fuera de alcance por ahora: guardar pedidos en la base (datos de clientes).
 | ↳ | | **Línea de base visual de la Fase 0.5: `~/tuc-humano-baseline/`** (fuera del repo, no se commitea; ver su README). `bash ~/tuc-humano-baseline/tools/run-check.sh <etiqueta>` hace build con Node 26, 16 capturas, comparación píxel a píxel, texto/head, sitemap y los 6 casos de la (ex) API. `tools/capture-quote.mjs` captura el cotizador en el carrito (Tucumán/4000 y CABA/1425); referencia de la Fase 0.6 en `runs/fase06-base/` (main @ `2b45e17`, Astro 7). Node 26.14.0 durable en `~/.local/share/node-v26.14.0-linux-x64` (el Node del sistema es 24). Al cerrar cada versión: resumen corto (build, capturas cambiadas /16 con diff, head/texto/sitemap, cotizador); si algo visual no se puede explicar, frenar y consultar | |
 | 0.6 | `refactor/fase-0.6-sitio-estatico` | ADR `docs/adr/0003-cotizador-de-envio.md` + opción B: cotizador en el navegador, sitio 100 % estático. Eliminar el adapter, el parche `scripts/fix-vercel-runtime.mjs` y la dependencia de `tar`. Regla del ADR: si en el futuro se guardan pedidos o se cobra online, el servidor recalcula envío y precios y no confía en el navegador | ✅ Terminada, PR #3 aprobado (preview verificado por el autor: cotizador sin requests a /api, rutas con y sin barra, 404, sitemap); ADR 0003 aceptado. Mergear en horario de poco tráfico, por las pestañas viejas. ADR (`364de73`), `cotizarEnvio` (`40565e1`), carrito sin fetch (`00c3b19`), sin API (`9781e7e`), sin adapter ni parche (`7456bdf`). `npm audit`: **0** |
 | 0.7 | `fix/fase-0.7-checkout` | PR "fixes de checkout": hallazgos 1–4 y 7–13 de las revisiones manuales (ver abajo) + tests e2e con Playwright + migración de carritos guardados | ✅ Terminada, PR #4 abierto. Un commit por hallazgo; `npm run test:e2e` 26/26 (los 11 tests fallan contra main @ `20408c5`). Decisiones del autor: nombre "Arito de Alpaca Pañuelo de la Memoria \| Tuc-Humano" (slug sin cambios; en Supabase ya estaba así, sin UPDATE); ninguna opción de envío preseleccionada; link directo a `api.whatsapp.com/send` |
-| 1 | `feat/fase-1-db-como-codigo` | Base como código: migración inicial (volcado de solo lectura), columnas del catálogo + pack + `updated_at`, RLS y `REVOKE`, migración de **datos** con los 6 productos de producción (una vez), `seed.sql` **solo local**, tipos generados (`npm run db:types`), verificador `npm run db:check-rls`, `supabase/README.md` | ✅ Terminada, PR abierto. **Aplicada en la base real el 2026-12-03** con OK del autor (repair de la inicial + `db push --remote`, sin seed): `db diff --remote` vacío, `db:check-rls` 10/10, datos = producción, build leyendo la base real = producción (0 diferencias). Respaldos y vuelta atrás en `~/tuc-humano-backups/` |
-| 2 | — | Sitio lee de Supabase en el build, Zod, sin catálogo duplicado ni placeholder, secret key solo en servidor, revisión de endpoints, lista de variables para Vercel | Pendiente |
-| 3 | — | Deploy hook de Vercel; mitigación de la pausa del plan free de Supabase | Pendiente |
+| 1 | `feat/fase-1-db-como-codigo` | Base como código: migración inicial (volcado de solo lectura), columnas del catálogo + pack + `updated_at`, RLS y `REVOKE`, migración de **datos** con los 6 productos de producción (una vez), `seed.sql` **solo local**, tipos generados (`npm run db:types`), verificador `npm run db:check-rls`, `supabase/README.md` | ✅ Mergeada (PR #5, `a683f96`). **Aplicada en la base real el 2026-12-03** con OK del autor (repair de la inicial + `db push --remote`, sin seed): `db diff --remote` vacío, `db:check-rls` 10/10, datos = producción, build leyendo la base real = producción (0 diferencias). Respaldos y vuelta atrás en `~/tuc-humano-backups/` |
+| 2 | `feat/fase-2-catalogo-desde-supabase` | Sitio lee de Supabase en el build (`astro:env`: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, contexto server), Zod estricto (el build falla ante cualquier producto activo inválido o imagen inexistente), sin catálogo duplicado ni placeholder, CHECK en la base con las mismas reglas | 🚧 PR #6 abierto, a la espera de que el autor revise el preview y mergee. Variables cargadas en Vercel (Production y Preview). Migración `20261203170000_restricciones_products.sql` (CHECK de precio, precio tachado, stock por talle, slug kebab-case y `UNIQUE (slug)`) **aplicada en la base real el 2026-12-03** con OK del autor: `db diff --remote` vacío, `db:check-rls` 10/10, datos idénticos al respaldo. Respaldo y vuelta atrás en `~/tuc-humano-backups/fase2-antes-restricciones-*` |
+| 3 | — | Deploy hook de Vercel; mitigación de la pausa del plan free de Supabase. **Confirmar que Vercel avisa por email cuando falla un deploy de producción** (con validación estricta, un dato inválido en el panel hace fallar el build) | Pendiente |
 | 4 | — | CI (lint, `astro check`, build, gitleaks), tests (Zod, precios, envío), Lighthouse ≥ 90 | Pendiente |
 | 5 | — | README con Mermaid, ADR 0001 (Supabase como fuente de verdad), ADR 0002 (incidente de claves) | Pendiente |
 
@@ -84,11 +87,11 @@ Fuera de alcance por ahora: guardar pedidos en la base (datos de clientes).
   README), `npm run db:types`, `npm run db:check-rls [-- --local]`. CLI con
   `npx supabase` (3.2.0); en la 3.x el destino por defecto es la base local: para la
   real, `--remote` (y `--yes` solo con OK del autor).
-- Variables en `.env`: `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY`
-  (publishable, `sb_publishable_…`), `SUPABASE_SERVICE_ROLE_KEY` (secret,
-  `sb_secret_…`), más `PUBLIC_SITE_URL`, `PUBLIC_WHATSAPP_NUMBER`,
-  `PUBLIC_POSTAL_CODE_ORIGIN`, `SUPABASE_DB_PASSWORD` (para `supabase link`/`db`).
-  Vercel hoy no tiene ninguna variable.
+- Variables (ver `.env.example`): `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY`
+  (build; en Vercel en Production y Preview), `SUPABASE_SERVICE_ROLE_KEY` (secret,
+  `sb_secret_…`, solo scripts locales, **nunca en Vercel**), `SUPABASE_DB_PASSWORD`
+  (CLI), y opcionales con valor por defecto `PUBLIC_SITE_URL`,
+  `PUBLIC_WHATSAPP_NUMBER`, `PUBLIC_POSTAL_CODE_ORIGIN`.
 
 ## Incidente de claves (cerrado)
 
@@ -185,14 +188,14 @@ que escanear solo los commits del PR (o usar un baseline).
   0.33.5 → 0.34.5. Explicada, no es un cambio de diseño.
 - El build avisa un chunk > 500 kB: `localidadesArgentina.ts` (1,1 MB) se envía
   entero al navegador con el carrito.
+- **Fase 4 — permisos por defecto de la base:** migración con
+  `ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES / SEQUENCES /
+  FUNCTIONS FROM anon, authenticated`, para que las tablas futuras nazcan cerradas
+  (hoy Supabase les da GRANT ALL por defecto y solo las frena RLS).
 - **Fase 4 — headers de seguridad en `vercel.json`:** `Content-Security-Policy`
   (incluida `frame-ancestors`), `X-Content-Type-Options: nosniff`,
   `Referrer-Policy` y `Permissions-Policy`. Con el sitio estático no hay ninguno
   por defecto.
-- **Fase 2 — leer de la base:** las columnas del pack son `pack_unidades`,
-  `pack_precio`, `pack_nombre`, `pack_nombre_plural`, `pack_unidad`,
-  `pack_unidad_plural` (todas o ninguna); mapearlas al tipo `Pack`. También
-  `color_variants` y `gallery_images` (jsonb). Usar `src/lib/database.types.ts`.
 - **Regla de la base:** `supabase/seed.sql` es solo para la base local; nunca
   `db push --include-seed` ni correrlo en producción. El catálogo de producción se
   edita desde el panel (decisión del autor, opción a).
@@ -202,6 +205,5 @@ que escanear solo los commits del PR (o usar un baseline).
   build. Si un cambio futuro altera el formato del carrito, subir la versión y
   agregar la migración correspondiente.
 - La portada muestra "Mercado Pago Protegido" aunque no se usa Mercado Pago.
-- `src/lib/supabase.ts`: `getProductBySlug`, `getProductStock` y `Order` sin uso.
 - Mencionado en los objetivos pero inexistente en el código actual:
   `src/pages/api/update-stock` (se eliminó junto con la integración de MP).
