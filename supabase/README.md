@@ -14,7 +14,7 @@ por WhatsApp).
 | `migrations/20261203160100_catalogo_completo.sql` | Columnas `color_variants`, `gallery_images`, pack y `updated_at` (con trigger). |
 | `migrations/20261203160200_permisos_y_rls.sql` | Políticas de acceso y permisos (ver tabla abajo). |
 | `migrations/20261203160300_datos_iniciales_catalogo.sql` | **Migración de datos**: los 6 productos tal como se veían en producción. Se aplica una sola vez. |
-| `migrations/20261203170000_restricciones_products.sql` | `CHECK` de datos (precio, precio tachado, stock, slug): el panel rechaza un dato inválido al guardarlo. |
+| `migrations/20261203170000_restricciones_products.sql` | `CHECK` de datos (precio, precio tachado, un CHECK de stock por talle, slug kebab-case) y `UNIQUE (slug)`: el panel rechaza un dato inválido al guardarlo y dice qué columna está mal. |
 | `seed.sql` | Datos de prueba **solo para la base local**. |
 
 ## ⚠️ `seed.sql` nunca se corre contra producción
@@ -31,7 +31,7 @@ El catálogo real se cargó una única vez con la migración de datos
 | Columna | Tipo | Notas |
 |---|---|---|
 | `id` | text, PK | `prod-1` … `prod-6`. |
-| `name`, `slug`, `description` | text | El `slug` es la URL de la ficha (`/producto/<slug>`): no cambiarlo, rompe links compartidos. |
+| `name`, `slug`, `description` | text | El `slug` es la URL de la ficha (`/producto/<slug>`): único y en kebab-case. No cambiarlo, rompe links compartidos. |
 | `price`, `old_price` | numeric | En ARS. `old_price` es el precio tachado (opcional). |
 | `image_url`, `image_back_url` | text | Rutas de imágenes del sitio (`/images/…`). |
 | `stock_s`, `stock_m`, `stock_l`, `stock_xl` | bigint | Productos con talles (`has_sizes = true`). |
