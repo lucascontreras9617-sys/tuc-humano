@@ -1,0 +1,46 @@
+# Publicar catálogo: republica el sitio en producción después de editar el panel
+# de Supabase. Se lanza a mano: GitHub → Actions → "Publicar catálogo" → Run workflow
+# (también desde la app de GitHub en el celular). Ver docs/operacion.md.
+#
+# Llama al deploy hook de Vercel (secreto VERCEL_DEPLOY_HOOK_URL). Vercel hace el
+# build leyendo Supabase; si un producto activo es inválido, el build falla y
+# producción sigue con el deploy anterior.
+#
+# Sin actions de terceros (solo curl). Si se agregan, fijarlas por SHA con el tag
+# en un comentario.
+name: Publicar catálogo
+
+on:
+  workflow_dispatch:
+
+# El job no usa el GITHUB_TOKEN: sin permisos.
+permissions: {}
+
+# Dos clics seguidos no lanzan dos builds: el segundo cancela al primero mientras
+# este espera, y solo el último llama al hook.
+concurrency:
+  group: publicar-catalogo
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Esperar 30 s por si hay otro clic
+        run: sleep 30
+
+      - name: Llamar al deploy hook de Vercel
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        # -f: falla con un código HTTP de error; -sS: sin barra de progreso pero con
+        # el error. Sin -v: no se imprimen la URL ni los headers. La respuesta de
+        # Vercel (id y estado del job) no tiene datos secretos.
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::error::Falta el secreto VERCEL_DEPLOY_HOOK_URL (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+          respuesta=$(curl -fsS -X POST --max-time 30 "$HOOK")
+          echo "Vercel: $respuesta"
+          echo "✅ Deploy de producción pedido. Seguilo en Vercel → Deployments." >> "$GITHUB_STEP_SUMMARY"
