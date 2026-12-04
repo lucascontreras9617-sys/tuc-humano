@@ -1,0 +1,55 @@
+# Supabase activo: el plan gratis pausa el proyecto tras unos días sin actividad,
+# y con el proyecto pausado el build del sitio falla. Dos veces por semana, este
+# workflow hace la misma lectura que el build (productos activos) con la clave
+# publishable. Solo lee: no escribe nada en la base.
+#
+# Además sirve de alarma: si Supabase no responde o no hay productos activos, el
+# workflow falla y GitHub manda un email. Ver docs/operacion.md.
+#
+# Ojo: en repos públicos, GitHub desactiva los workflows programados después de
+# 60 días sin actividad en el repo (avisa por email antes). Si pasa, se reactiva
+# desde Actions → "Supabase activo" → Enable workflow.
+#
+# Sin actions de terceros (solo curl). Si se agregan, fijarlas por SHA con el tag
+# en un comentario.
+name: Supabase activo
+
+on:
+  schedule:
+    # Lunes y jueves 12:17 UTC (09:17 en Argentina). Minuto no redondo: a las
+    # horas en punto GitHub demora más los workflows programados.
+    - cron: '17 12 * * 1,4'
+  workflow_dispatch:
+
+# El job no usa el GITHUB_TOKEN: sin permisos.
+permissions: {}
+
+concurrency:
+  group: supabase-activo
+  cancel-in-progress: false
+
+jobs:
+  leer-catalogo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Leer los productos activos
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        # Sin -v: la clave va en un header y no se imprime. Solo se muestra la
+        # cantidad de productos.
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::Faltan los secretos SUPABASE_URL o SUPABASE_PUBLISHABLE_KEY."
+            exit 1
+          fi
+          productos=$(curl -fsS --max-time 30 \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            "$SUPABASE_URL/rest/v1/products?select=id&active=eq.true")
+          cantidad=$(echo "$productos" | jq 'length')
+          if [ "$cantidad" -lt 1 ]; then
+            echo "::error::Supabase respondió, pero no hay productos activos: el próximo build va a fallar."
+            exit 1
+          fi
+          echo "✅ Supabase respondió: $cantidad productos activos." | tee -a "$GITHUB_STEP_SUMMARY"

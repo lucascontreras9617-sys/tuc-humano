@@ -12,6 +12,7 @@
     "astro": "astro",
     "prepare": "git config core.hooksPath .githooks || true",
     "db:check": "node scripts/check-supabase.mjs",
+    "publicar": "node scripts/publicar.mjs",
     "generate:localidades": "node scripts/generate-localidades.mjs",
     "generate:tarifas": "node scripts/generate-tarifas.mjs",
     "generate:data": "npm run generate:localidades && npm run generate:tarifas",
