@@ -85,7 +85,9 @@ Desde el **panel de Supabase** → Table Editor → `products`. No hace falta un
 Las fotos nuevas tienen que estar antes en el repo (`src/assets/images/` y, si se usan
 en galería o colores, también `public/images/`): si no, el build falla.
 `updated_at` registra la edición. El sitio es estático: después de editar hay que
-republicarlo (deploy hook de Vercel, Fase 3).
+**publicar** (botón "Publicar catálogo" en GitHub Actions o `npm run publicar`). Ver
+[`docs/operacion.md`](../docs/operacion.md), que también explica qué hacer si el build
+falla o si Supabase se pausa.
 
 ## Cambiar el esquema (columnas, políticas)
 
