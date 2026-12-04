@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import HeroSlider from '../components/HeroSlider.astro';
 import LookbookGallery from '../components/LookbookGallery.astro';
 import ProductCard from '../components/ProductCard.astro';
-import { getProducts, FALLBACK_PRODUCTS } from '../lib/supabase';
+import { getProducts } from '../lib/catalogo';
 import { Image, Picture } from 'astro:assets';
 import igImg from '../assets/images/instagram.png';
 import dedovImg from '../assets/images/foto dedo en v.webp';
@@ -20,15 +20,8 @@ import enviadoImg from '../assets/images/enviado.png';
 import mpImg from '../assets/images/Mercado_Pago.svg.png';
 import waImg from '../assets/images/whatsapp.png';
 
-let featuredProducts: any[] = [];
-try {
-  featuredProducts = await getProducts();
-  if (!featuredProducts || featuredProducts.length === 0) {
-    featuredProducts = FALLBACK_PRODUCTS;
-  }
-} catch (e) {
-  featuredProducts = FALLBACK_PRODUCTS;
-}
+// Catálogo desde Supabase (en el build). Si falla, el build se detiene: ver catalogo.ts.
+const featuredProducts = await getProducts();
 
 const heroProduct = featuredProducts[0] || null;
 
