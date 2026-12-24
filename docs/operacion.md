@@ -17,6 +17,8 @@ cambio en el panel no se ve hasta que se vuelve a publicar.
    https://tuc-humano.com.ar.
 
 Ambos llaman al deploy hook de Vercel, que hace un deploy de producción de `main`.
+Esos deploys se ven en Vercel → Deployments (o `vercel ls tuc-humano --environment
+production`), no en la lista de deployments de GitHub.
 
 **Varios cambios seguidos:** conviene hacer todas las ediciones y publicar una sola
 vez. El botón espera 30 segundos antes de llamar al hook: si se aprieta dos veces
@@ -54,7 +56,20 @@ El plan gratis de Supabase pausa el proyecto después de unos días sin activida
 Para evitarlo, el workflow **Supabase activo** lee el catálogo los lunes y jueves.
 Si la lectura falla, GitHub manda un email: es la alarma de que la base no responde.
 
-Si el proyecto se pausó igual:
+**Un email de falla de "Supabase activo" no se ignora.** Si falla varias veces
+seguidas, nada está leyendo la base y Supabase la va a pausar. Pasó en diciembre de
+2026: el secreto `SUPABASE_URL` se había pegado con un carácter de más
+(`curl: (3) URL rejected: Malformed input`), fallaron cinco corridas seguidas en 20
+días y el proyecto se pausó. Desde entonces el workflow limpia espacios y saltos de
+línea de los secretos. Señales en el log:
+
+| Error | Qué significa |
+|---|---|
+| `curl: (3) … Malformed input` | El secreto `SUPABASE_URL` está mal cargado |
+| `curl: (6) Could not resolve host` | El proyecto está **pausado** |
+| `curl: (22) … 401` | La clave publishable no es válida (¿se rotó?) |
+
+Si el proyecto se pausó:
 
 1. Supabase → proyecto `tuc-humano` → **Restore project** (tarda unos minutos).
 2. Correr a mano Actions → **Supabase activo** → Run workflow, y verificar que pase.
