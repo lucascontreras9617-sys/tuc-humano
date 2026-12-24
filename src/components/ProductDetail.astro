@@ -1,27 +1,12 @@
 ---
 import { Image, getImage, Picture } from 'astro:assets';
-import type { Pack } from '../lib/pricing';
+import type { Product } from '../lib/catalogo.schema';
+import ConsejoTalle from './ConsejoTalle.astro';
+import DatosPrenda from './DatosPrenda.astro';
 const imagesGlob = import.meta.glob<{ default: ImageMetadata }>('/src/assets/images/*.{jpeg,jpg,png,gif,webp}');
 
 interface Props {
-  product: {
-    id: string;
-    name: string;
-    price: number;
-    old_price: number | null;
-    description: string;
-    image_url: string;
-    image_back_url: string | null;
-    stock_s: number;
-    stock_m: number;
-    stock_l: number;
-    stock_xl: number;
-    stock_unico: number;
-    has_sizes: boolean;
-    color_variants?: { name: string, image_url: string, image_back_url?: string }[] | null;
-    gallery_images?: string[] | null;
-    pack?: Pack | null;
-  };
+  product: Product;
 }
 
 const { product } = Astro.props;
@@ -308,11 +293,7 @@ const productForClient = {
               ))}
             </div>
             <p id="stock-indicator" class="mt-2 text-xs text-gray-600"></p>
-            <div id="oversize-tip" class="mt-3 hidden border-l-2 border-celeste-400 bg-black p-4 text-center">
-              <p class="font-display text-celeste-400 text-xs uppercase tracking-wider leading-relaxed">
-                El calce de las remeras por ser oversize es más grande que el de una remera normal. Sugerimos elegir un talle menos del que acostumbrás o, para un look más holgado, el talle normal.
-              </p>
-            </div>
+            <div class="mt-3"><ConsejoTalle producto={product.name} /></div>
           </div>
         ) : (
           <div class="mt-4">
@@ -370,10 +351,12 @@ const productForClient = {
       </div>
     )}
 
+    <DatosPrenda product={product} />
+
     <!-- Features -->
     {product.has_sizes ? (
       <div class="grid grid-cols-2 gap-3 pt-4 border-t border-gray-200">
-        <div class="flex items-center gap-2 text-sm text-gray-700"><span class="text-celeste-700">✓</span> Algodón premium</div>
+        <div class="flex items-center gap-2 text-sm text-gray-700"><span class="text-celeste-700">✓</span> Algodón</div>
         <div class="flex items-center gap-2 text-sm text-gray-700"><span class="text-celeste-700">✓</span> Fit oversize</div>
         <div class="flex items-center gap-2 text-sm text-gray-700"><span class="text-celeste-700">✓</span> Diseño único</div>
         <div class="flex items-center gap-2 text-sm text-gray-700"><span class="text-celeste-700">✓</span> Todos los cuerpos</div>
@@ -526,10 +509,6 @@ const productForClient = {
             
             const stockInd = document.getElementById('stock-indicator');
             if (stockInd) stockInd.textContent = maxStock <= 3 ? `⚠️ Últimas ${maxStock} unidades` : '';
-
-            // Mostrar disclaimer oversize
-            const oversizeTip = document.getElementById('oversize-tip');
-            if (oversizeTip) oversizeTip.classList.remove('hidden');
           });
         });
       }

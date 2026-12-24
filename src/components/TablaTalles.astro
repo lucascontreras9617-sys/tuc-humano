@@ -1,0 +1,40 @@
+---
+// Tabla de medidas de la prenda. Sin medidas cargadas no muestra nada.
+// Dato: columna tabla_talles de products, en Supabase (ver PENDIENTES.md).
+import type { MedidaTalle } from '../lib/catalogo.schema';
+
+interface Props {
+  medidas: MedidaTalle[] | null;
+}
+
+const medidas = Astro.props.medidas ?? [];
+const conManga = medidas.some((m) => m.manga_cm !== undefined);
+const cm = (n: number) => n.toLocaleString('es-AR');
+---
+
+{medidas.length > 0 && (
+  <section id="tabla-talles" class="mx-auto mb-12 max-w-2xl" aria-labelledby="tabla-talles-titulo">
+    <h2 id="tabla-talles-titulo" class="mb-4 text-center font-display text-2xl uppercase text-gray-900">Guía de talles</h2>
+    <table class="w-full border-2 border-black text-center text-sm text-gray-900">
+      <caption class="caption-bottom pt-2 text-xs text-gray-600">Medidas de la prenda en centímetros.</caption>
+      <thead class="bg-black font-technical uppercase text-white">
+        <tr>
+          <th scope="col" class="p-3">Talle</th>
+          <th scope="col" class="p-3">Ancho</th>
+          <th scope="col" class="p-3">Largo</th>
+          {conManga && <th scope="col" class="p-3">Manga</th>}
+        </tr>
+      </thead>
+      <tbody>
+        {medidas.map((m) => (
+          <tr class="border-t border-gray-300">
+            <th scope="row" class="p-3">{m.talle}</th>
+            <td class="p-3">{cm(m.ancho_cm)}</td>
+            <td class="p-3">{cm(m.largo_cm)}</td>
+            {conManga && <td class="p-3">{m.manga_cm === undefined ? '—' : cm(m.manga_cm)}</td>}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </section>
+)}

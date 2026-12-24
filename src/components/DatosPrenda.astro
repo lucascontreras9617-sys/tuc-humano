@@ -1,0 +1,35 @@
+---
+// Tela y modelo de la foto. Muestra solo los datos cargados; sin ninguno, nada.
+// Datos: columnas tela_*, tecnica_estampado y modelo_* de products, en Supabase
+// (ver PENDIENTES.md).
+import type { Product } from '../lib/catalogo.schema';
+
+interface Props {
+  product: Pick<Product, 'tela_gramaje' | 'tela_composicion' | 'tecnica_estampado' | 'modelo_altura_cm' | 'modelo_talle'>;
+}
+
+const { product: p } = Astro.props;
+
+const modelo = [
+  p.modelo_altura_cm && `mide ${(p.modelo_altura_cm / 100).toLocaleString('es-AR', { minimumFractionDigits: 2 })} m`,
+  p.modelo_talle && `usa talle ${p.modelo_talle}`,
+].filter(Boolean).join(' y ');
+
+const datos = [
+  { nombre: 'Composición', valor: p.tela_composicion },
+  { nombre: 'Gramaje', valor: p.tela_gramaje && `${p.tela_gramaje} g/m²` },
+  { nombre: 'Estampado', valor: p.tecnica_estampado },
+  { nombre: 'En la foto', valor: modelo && `La persona ${modelo}` },
+].filter((d) => d.valor);
+---
+
+{datos.length > 0 && (
+  <dl id="datos-prenda" class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t border-gray-200 pt-4 text-sm">
+    {datos.map((d) => (
+      <>
+        <dt class="font-bold text-gray-900">{d.nombre}</dt>
+        <dd class="text-gray-700">{d.valor}</dd>
+      </>
+    ))}
+  </dl>
+)}

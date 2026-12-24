@@ -1,6 +1,7 @@
 ---
 import { Image, getImage, Picture } from 'astro:assets';
 import type { Pack } from '../lib/pricing';
+import ConsejoTalle from './ConsejoTalle.astro';
 const imagesGlob = import.meta.glob<{ default: ImageMetadata }>('/src/assets/images/*.{jpeg,jpg,png,gif,webp}');
 
 interface Props {
@@ -257,11 +258,7 @@ const cartProduct = JSON.stringify({ id, name, price, image_url: optimizedImageU
              {stock_l && stock_l > 0 ? <option value="L">Talle L</option> : null}
              {stock_xl && stock_xl > 0 ? <option value="XL">Talle XL</option> : null}
           </select>
-          <div class="quick-add-oversize-tip hidden mt-2 border-l-2 border-celeste-400 bg-black p-3 text-center">
-            <p class="font-display text-celeste-400 text-[10px] uppercase tracking-wider leading-relaxed">
-              El calce por ser oversize es más grande que una remera normal. Sugerimos un talle menos del acostumbrado o el normal para un look holgado.
-            </p>
-          </div>
+          <div class="quick-add-oversize-tip hidden mt-2"><ConsejoTalle producto={name} /></div>
         </>
       )}
 
@@ -368,7 +365,7 @@ const cartProduct = JSON.stringify({ id, name, price, image_url: optimizedImageU
       document.addEventListener('astro:before-preparation', () => clearInterval(interval), { once: true });
     });
 
-    // Escuchar el cambio en el selector de talles rápido para mostrar/ocultar el disclaimer
+    // Escuchar el cambio en el selector de talles rápido para mostrar/ocultar el consejo
     document.querySelectorAll('.quick-add-size').forEach(select => {
       select.addEventListener('change', (e) => {
         const s = e.currentTarget as HTMLSelectElement;
