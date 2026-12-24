@@ -1,414 +1,134 @@
 ---
+import { Picture } from 'astro:assets';
 import Layout from '../layouts/Layout.astro';
-import HeroSlider from '../components/HeroSlider.astro';
-import LookbookGallery from '../components/LookbookGallery.astro';
+import Hero from '../components/Hero.astro';
 import ProductCard from '../components/ProductCard.astro';
+import LookbookGallery from '../components/LookbookGallery.astro';
 import { getProducts } from '../lib/catalogo';
-import { Image, Picture } from 'astro:assets';
-import igImg from '../assets/images/instagram.png';
-import dedovImg from '../assets/images/foto dedo en v.webp';
-import argHumanaImg from '../assets/images/libro_argentina_humana.webp';
-import aritosImg from '../assets/images/aritosplaza.webp';
-import frenteImg from '../assets/images/parte de frente de la remera.webp';
-import atrasImg from '../assets/images/parte de atras de la remeras.webp';
-import foto1Img from '../assets/images/foto 1.webp';
-import lateral1Img from '../assets/images/lateral 1.webp';
-import lateral2Img from '../assets/images/lateral2.webp';
-import ofertaOversizeImg from '../assets/images/remera-tuc-humano-oferta-remera-oversize.png';
-import parejaImg from '../assets/images/remera-tuc-humano-pareja.png';
-import enviadoImg from '../assets/images/enviado.png';
-import mpImg from '../assets/images/Mercado_Pago.svg.png';
-import waImg from '../assets/images/whatsapp.png';
+import { linkWhatsApp } from '../lib/whatsapp';
+import militanciaImg from '../assets/images/foto dedo en v.webp';
 
 // Catálogo desde Supabase (en el build). Si falla, el build se detiene: ver catalogo.ts.
-const featuredProducts = await getProducts();
+const productos = await getProducts();
 
-const heroProduct = featuredProducts[0] || null;
+const esLibro = (p: { slug: string }) => p.slug.includes('grabois');
+const esArito = (p: { slug: string }) => p.slug.includes('arito');
 
-// Separar categorías
-const remeras = featuredProducts.filter(p => p.has_sizes);
-const libros = featuredProducts.filter(p => !p.has_sizes && p.slug.includes('grabois'));
-const aritosYPines = featuredProducts.filter(p => !p.has_sizes && !p.slug.includes('grabois'));
+const remeras = productos.filter((p) => p.has_sizes);
+const libros = productos.filter((p) => !p.has_sizes && esLibro(p));
+const accesorios = productos.filter((p) => !p.has_sizes && !esLibro(p));
+// Los aritos primero; después los pines.
+const aritosYPines = [...accesorios.filter(esArito), ...accesorios.filter((p) => !esArito(p))];
+
+const precioDesde = remeras.length ? Math.min(...remeras.map((p) => p.price)) : null;
+
+const whatsapp = linkWhatsApp(import.meta.env.PUBLIC_WHATSAPP_NUMBER || '5493814422077', '¡Hola! Quiero hacer una consulta.');
+
+const grilla = 'mt-8 grid max-w-4xl grid-cols-1 gap-6 sm:grid-cols-2 lg:gap-8';
 ---
 
 <Layout
   title="Tuc-Humano | Remeras Oversize desde Tucumán"
   description="Remeras oversize con diseño artístico y conciencia social. Nacidas en Tucumán, para quienes caminan cada lucha con identidad y estilo."
 >
+  <Hero precioDesde={precioDesde} />
 
-  <h1 class="sr-only">Tuc-Humano | Remeras Oversize desde Tucumán y Cultura Militante</h1>
-
-  <!-- ======== HERO SLIDER ======== -->
-  <HeroSlider />
-
-  <!-- ======== VALORES ======== -->
-  <section id="valores" class="py-12 bg-gris">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-
-      <div class="max-w-5xl mx-auto text-center relative z-10">
-        <div class="space-y-10">
-          
-          <div class="max-w-4xl mx-auto px-8 py-8 bg-white rounded-[30px] relative shadow-sm">
-            <p class="text-gray-500 text-lg md:text-2xl leading-tight font-technical text-center">
-              Bienvenidos a <strong class="text-celeste-500 font-display uppercase">Tuc-Humano</strong>. Tienda de 
-              <a href="https://www.instagram.com/patriagrande.tuc/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-celeste-500 hover:text-black transition-colors font-bold group">
-                <strong class="font-display uppercase">Argentina Humana – Patria Grande Tucumán</strong>
-                <Image src={igImg} alt="Instagram" class="w-5 h-5 opacity-40 group-hover:opacity-100 transition-opacity" width={20} height={20} loading="lazy" />
-              </a> 
-              partido autofinanciado por su militancia. Todo lo recaudado se destina al fortalecimiento de las brigadas educativas en territorio y a la construcción del partido.
-            </p>
-          </div>
-
-          <h2 class="section-title">
-            Más que una remera:<br/>
-            <span class="text-celeste-500 underline decoration-8 underline-offset-[12px]">una bandera</span>
-          </h2>
-
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ======== REMERAS (PRODUCTO ESTRELLA) ======== -->
-  <section id="remeras-section" class="py-12 bg-white scroll-mt-20">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="mb-6">
-        
-        <div id="remeras-grid" class="scroll-mt-20 mt-4 mb-32 relative">
-
-          {remeras.length === 1 ? (
-            <div class="max-w-7xl mx-auto">
-              <div class="grid grid-cols-1 lg:grid-cols-3 gap-12 lg:gap-16 items-center mt-10">
-                <!-- Banner Izquierdo -->
-                <a href="/producto/remera-oversize-de-lucha" class="hidden lg:block aspect-[2/3] border-4 border-black bg-black relative group overflow-hidden shadow-[12px_12px_0px_0px_rgba(0,174,239,1)] hover:translate-x-2 hover:translate-y-2 hover:shadow-none transition-all duration-300">
-                  <Picture src={ofertaOversizeImg} formats={['avif', 'webp']} widths={[400, 800, 1200]} sizes="(max-width: 1024px) 0px, 33vw" width={ofertaOversizeImg.width} height={ofertaOversizeImg.height} class="w-full h-full object-cover opacity-90 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700" alt="Remera Oversize de Resistencia - Oferta" loading="lazy" quality={80} />
-                  <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                  <div class="absolute bottom-4 left-4 bg-celeste-500 text-white px-3 py-1 font-display text-[10px] uppercase transform translate-y-10 group-hover:translate-y-0 transition-transform">Identidad</div>
-                </a>
-
-                <!-- Tarjeta de Producto (Centro) -->
-                <div class="max-w-md mx-auto w-full transform lg:scale-110 relative z-10">
-                  {remeras.map(p => (
-                    <ProductCard
-                      id={p.id}
-                      name={p.name}
-                      slug={p.slug}
-                      price={p.price}
-                      old_price={p.old_price}
-                      image_url={p.image_url}
-                      image_back_url={p.image_back_url}
-                      stock_s={p.stock_s}
-                      stock_m={p.stock_m}
-                      stock_l={p.stock_l}
-                      stock_xl={p.stock_xl}
-                      stock_unico={p.stock_unico}
-                      has_sizes={p.has_sizes}
-                      color_variants={p.color_variants}
-                      gallery_images={p.gallery_images}
-                      is_featured={true}
-                    />
-                  ))}
-                </div>
-
-                <!-- Banner Derecho -->
-                <a href="/producto/remera-oversize-de-lucha" class="hidden lg:block aspect-[2/3] border-4 border-black bg-black relative group overflow-hidden shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] hover:translate-x-2 hover:translate-y-2 hover:shadow-none transition-all duration-300">
-                  <Picture src={parejaImg} formats={['avif', 'webp']} widths={[400, 800, 1200]} sizes="(max-width: 1024px) 0px, 33vw" width={parejaImg.width} height={parejaImg.height} class="w-full h-full object-cover opacity-90 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700" alt="Remera Oversize de Resistencia - Pareja" loading="lazy" quality={80} />
-                  <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                  <div class="absolute bottom-4 right-4 bg-celeste-500 text-white px-3 py-1 font-display text-[10px] uppercase transform translate-y-10 group-hover:translate-y-0 transition-transform">Resistencia</div>
-                </a>
-              </div>
-            </div>
-          ) : (
-            <div>
-              <div class={`grid gap-5 scroll-mt-20 ${remeras.length === 2 ? 'grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto' : remeras.length === 3 ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'}`}>
-                {remeras.map(p => (
-                  <ProductCard
-                    id={p.id}
-                    name={p.name}
-                    slug={p.slug}
-                    price={p.price}
-                    old_price={p.old_price}
-                    image_url={p.image_url}
-                    image_back_url={p.image_back_url}
-                    stock_s={p.stock_s}
-                    stock_m={p.stock_m}
-                    stock_l={p.stock_l}
-                    stock_xl={p.stock_xl}
-                    stock_unico={p.stock_unico}
-                    has_sizes={p.has_sizes}
-                    color_variants={p.color_variants}
-                    gallery_images={p.gallery_images}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        <!-- 2) Galería Single + Texto (Explicación) -->
-        <div class="mt-32">
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 reveal-text max-w-5xl mx-auto items-stretch">
-            
-            <!-- BLOQUE 1: Texto (Marco cuadrado ajustado a la foto) -->
-            <div class="aspect-square bg-black text-white p-6 md:p-10 lg:p-12 border-l-[20px] border-celeste-500 shadow-xl flex flex-col justify-center text-center overflow-hidden">
-              <div class="space-y-4 md:space-y-6">
-                <p class="text-lg md:text-2xl lg:text-3xl font-display uppercase">
-                  No es solo una prenda, es llevar en la espalda a los referentes populares que defendieron y forjaron nuestros valores y nuestra identidad.
-                </p>
-                <div class="h-1.5 md:h-2 w-16 md:w-20 bg-celeste-500 mx-auto"></div>
-                <p class="text-xs md:text-base lg:text-lg font-display uppercase text-gray-400">
-                  Cada diseño rinde homenaje a los símbolos de <span class="text-celeste-400">la lucha popular</span> y a quienes soñaron con una <span class="text-celeste-500 underline decoration-4 underline-offset-8">Argentina más humana y solidaria.</span>
-                </p>
-              </div>
-              <div class="mt-6 md:mt-8">
-                <p class="text-[10px] md:text-xs uppercase tracking-widest text-gray-500 font-technical">Algodón · Fit oversize · Arte propio</p>
-              </div>
-            </div>
-
-            <!-- BLOQUE 2: Foto Única (Dedo en V) -->
-            <a href="/producto/remera-oversize-de-lucha" class="aspect-square group relative overflow-hidden border-8 border-black shadow-lg bg-black block">
-              <Picture 
-                src={dedovImg} 
-                formats={['avif', 'webp']}
-                widths={[400, 800, 1200]}
-                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 80vw, 600px"
-                width={dedovImg.width}
-                height={dedovImg.height}
-                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" 
-                alt="Foto dedo en v"
-                loading="lazy"
-                quality={80}
-              />
-              <div class="absolute bottom-6 left-6 bg-celeste-50 text-celeste-600 px-4 py-2 font-display text-xs uppercase shadow-md">Identidad y Resistencia</div>
-            </a>
-
-          </div>
-        </div>
-
-        <!-- Recuadros de Valor -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-8 mt-32">
-          {[
-            { title: 'Algodón', desc: 'Suave, resistente y confortable' },
-            { title: 'Arte propio', desc: 'Diseños únicos con mensaje' },
-            { title: 'Fit oversize', desc: 'Para todos los cuerpos' },
-            { title: 'Militante', desc: 'Cada remera es una bandera' },
-          ].map(item => (
-            <div class="bg-white rounded-xl p-6 hover:bg-celeste-50 transition-all duration-300 border-4 border-black shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] hover:shadow-[12px_12px_0px_0px_rgba(0,174,239,1)] hover:-translate-y-1">
-              <p class="font-display uppercase text-gray-900 text-xl leading-tight">{item.title}</p>
-              <p class="text-gray-500 text-xs mt-2 leading-relaxed">{item.desc}</p>
-            </div>
-          ))}
-        </div>
-
-      </div>
-    </div>
-  </section>
-
-  <!-- ======== LIBROS ======== -->
-  {libros.length > 0 && (
-    <section id="libros" class="py-24 bg-gris scroll-mt-20">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        <div class="mb-14 text-center">
-          <h2 class="section-title">Libros</h2>
-          <p class="text-base md:text-lg text-gray-800 font-technical font-semibold max-w-2xl mx-auto my-4 uppercase tracking-wider">
-            Herramientas para el pensamiento crítico y la acción popular.
-          </p>
-        </div>
-
-        <div class={`grid gap-6 justify-center mx-auto ${
-          libros.length === 1 ? 'max-w-sm grid-cols-1' :
-          libros.length === 2 ? 'max-w-4xl grid-cols-1 sm:grid-cols-2' :
-          libros.length === 3 ? 'max-w-5xl grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' :
-          'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
-        }`}>
-          {libros.map(p => (
-            <ProductCard
-              id={p.id}
-              name={p.name}
-              slug={p.slug}
-              price={p.price}
-              old_price={p.old_price}
-              image_url={p.image_url}
-              image_back_url={p.image_back_url}
-              stock_s={p.stock_s}
-              stock_m={p.stock_m}
-              stock_l={p.stock_l}
-              stock_xl={p.stock_xl}
-              stock_unico={p.stock_unico}
-              has_sizes={p.has_sizes}
-              color_variants={p.color_variants}
-              pack={p.pack}
-            />
-          ))}
+  {remeras.length > 0 && (
+    <section id="remeras-section" class="seccion bg-gris">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <h2 class="section-title">Remeras</h2>
+        <div class={grilla}>
+          {remeras.map((p) => <ProductCard {...p} />)}
         </div>
       </div>
     </section>
   )}
 
-  <!-- ======== ARITOS Y PINES ======== -->
-  {aritosYPines.length > 0 && (
-    <section id="aritos-y-pines" class="py-24 bg-white scroll-mt-20">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        <div class="mb-14 text-center">
-          <h2 class="section-title">Aritos y Pines</h2>
-          <p class="text-base md:text-lg text-gray-800 font-technical font-semibold max-w-2xl mx-auto my-4 uppercase tracking-wider">
-            Accesorios con identidad y resistencia.
-          </p>
-        </div>
-
-        <div class={`grid gap-6 justify-center mx-auto ${
-          aritosYPines.length === 1 ? 'max-w-sm grid-cols-1' :
-          aritosYPines.length === 2 ? 'max-w-4xl grid-cols-1 sm:grid-cols-2' :
-          aritosYPines.length === 3 ? 'max-w-5xl grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' :
-          'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
-        }`}>
-          {/* Los aritos primero, como antes; después los pines. */}
-          {[...aritosYPines.filter(p => p.slug.includes('arito')), ...aritosYPines.filter(p => !p.slug.includes('arito'))].map(p => (
-            <ProductCard
-              id={p.id}
-              name={p.name}
-              slug={p.slug}
-              price={p.price}
-              old_price={p.old_price}
-              image_url={p.image_url}
-              image_back_url={p.image_back_url}
-              stock_s={p.stock_s}
-              stock_m={p.stock_m}
-              stock_l={p.stock_l}
-              stock_xl={p.stock_xl}
-              stock_unico={p.stock_unico}
-              has_sizes={p.has_sizes}
-              color_variants={p.color_variants}
-              pack={p.pack}
-            />
-          ))}
-        </div>
+  <!-- La causa -->
+  <section id="valores" class="seccion bg-ink text-white">
+    <div class="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-2 lg:items-center lg:gap-16 lg:px-8">
+      <div class="aspect-[3/2] overflow-hidden border-2 border-white">
+        <Picture
+          src={militanciaImg}
+          alt="Dos militantes de espaldas con la Remera Resistencia, haciendo la V con los dedos"
+          formats={['avif', 'webp']}
+          widths={[400, 800, 1200]}
+          sizes="(max-width: 1023px) calc(100vw - 32px), 50vw"
+          width={militanciaImg.width}
+          height={militanciaImg.height}
+          class="h-full w-full object-cover"
+          loading="lazy"
+          quality={75}
+        />
       </div>
-    </section>
-  )}
-
-  <!-- ======== SELECCIÓN DE CATEGORÍAS ======== -->
-  <section class="py-16 bg-gris">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <!-- Opción Remeras -->
-        <a href="#remeras-section" class="md:col-span-1 group relative aspect-[16/9] md:aspect-auto md:h-[380px] overflow-hidden rounded-3xl border-8 border-black shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-2 hover:translate-y-2 transition-all duration-300">
-          <Picture 
-            src={dedovImg} 
-            formats={['avif', 'webp']}
-            widths={[400, 800, 1200, 1600]}
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 80vw, 900px"
-            width={dedovImg.width}
-            height={dedovImg.height}
-            class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" 
-            alt="Sección Remeras"
-            loading="lazy"
-            quality={80}
-          />
-          <div class="absolute inset-0 bg-black/50 group-hover:bg-black/30 transition-colors flex items-center justify-center">
-            <div class="text-center">
-              <h3 class="text-white text-5xl md:text-7xl">Remeras</h3>
-              <span class="inline-block mt-4 bg-celeste-500 text-white px-6 py-2 font-display text-sm uppercase">Ver colección</span>
-            </div>
-          </div>
-        </a>
-
-        <!-- Opción Libros -->
-        <a href="#libros" class="group relative aspect-[16/9] md:aspect-auto md:h-[380px] overflow-hidden rounded-3xl border-8 border-black shadow-[12px_12px_0px_0px_rgba(0,174,239,1)] hover:shadow-none hover:translate-x-2 hover:translate-y-2 transition-all duration-300">
-          <Picture 
-            src={argHumanaImg} 
-            formats={['avif', 'webp']}
-            widths={[400, 800, 1200]}
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 80vw, 450px"
-            width={argHumanaImg.width}
-            height={argHumanaImg.height}
-            class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" 
-            alt="Sección Libros"
-            loading="lazy"
-            quality={80}
-          />
-          <div class="absolute inset-0 bg-black/50 group-hover:bg-black/30 transition-colors flex items-center justify-center">
-            <div class="text-center">
-              <h3 class="text-white text-5xl md:text-7xl">Libros</h3>
-              <span class="inline-block mt-4 bg-white text-black px-6 py-2 font-display text-sm uppercase">Cultura y lucha</span>
-            </div>
-          </div>
-        </a>
-
-        <!-- Opción Aritos y Pines -->
-        <a href="#aritos-y-pines" class="group relative aspect-[16/9] md:aspect-auto md:h-[380px] overflow-hidden rounded-3xl border-8 border-black shadow-[12px_12px_0px_0px_rgba(0,174,239,1)] hover:shadow-none hover:translate-x-2 hover:translate-y-2 transition-all duration-300">
-          <Picture 
-            src={aritosImg} 
-            formats={['avif', 'webp']}
-            widths={[400, 800, 1200]}
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 80vw, 450px"
-            width={500}
-            height={500}
-            class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" 
-            alt="Sección Aritos y Pines"
-            loading="lazy"
-            quality={80}
-          />
-          <div class="absolute inset-0 bg-black/50 group-hover:bg-black/30 transition-colors flex items-center justify-center">
-            <div class="text-center">
-              <h3 class="text-white text-4xl md:text-5xl lg:text-6xl">Aritos y<br/>Pines</h3>
-              <span class="inline-block mt-4 bg-white text-black px-6 py-2 font-display text-sm uppercase">Accesorios</span>
-            </div>
-          </div>
+      <div class="space-y-6 text-base md:text-lg">
+        <h2 class="section-title text-white">No es solo una prenda</h2>
+        <p>
+          Es llevar en la espalda a los referentes populares que defendieron y forjaron nuestros valores y nuestra identidad.
+          Cada diseño rinde homenaje a los símbolos de la lucha popular y a quienes soñaron con una Argentina más humana y solidaria.
+        </p>
+        <p>
+          Tuc-Humano es la tienda de Argentina Humana – Patria Grande Tucumán, partido autofinanciado por su militancia.
+          <strong class="text-amarillo">Todo lo recaudado se destina al fortalecimiento de las brigadas educativas en territorio y a la construcción del partido.</strong>
+        </p>
+        <a href="https://www.instagram.com/patriagrande.tuc/" target="_blank" rel="noopener noreferrer" class="btn-secondary">
+          Seguinos en Instagram
         </a>
       </div>
     </div>
   </section>
 
-  <!-- ======== LOOKBOOK ======== -->
   <LookbookGallery
     images={[
-      { src: '/src/assets/images/lookbook1.jpg', alt: 'TUC-HUMANO campaña' }
+      { src: '/src/assets/images/lookbook1.jpg', alt: 'La Remera Resistencia, de espaldas, en una actividad al aire libre' }
     ]}
   />
 
-  <!-- ======== ENVÍO BANNER ======== -->
-  <section class="py-16 bg-[#F0EFED]">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-black text-center">
-          <!-- Envío -->
-          <div class="flex flex-col items-center gap-6 group">
-            <div class="h-20 w-auto flex items-center justify-center p-2">
-              <Image src={enviadoImg} alt="Envío" class="h-full w-auto object-contain transition-all duration-300" width={512} height={512} loading="lazy" quality={90} />
-            </div>
-            <div class="text-center">
-              <p class="font-display text-2xl uppercase mb-2">Envíos Nacionales</p>
-              <p class="text-gray-500 text-xs font-technical uppercase tracking-widest opacity-80">Logística PAQ.AR</p>
-            </div>
-          </div>
-          
-          <!-- Pago -->
-          <div class="flex flex-col items-center gap-6 group">
-            <div class="h-20 w-auto flex items-center justify-center p-2">
-              <Image src={mpImg} alt="Mercado Pago" class="h-full w-auto object-contain transition-all duration-300" width={960} height={390} loading="lazy" quality={90} />
-            </div>
-            <div class="text-center">
-              <p class="font-display text-2xl uppercase mb-2">Pago Garantizado</p>
-              <p class="text-gray-500 text-xs font-technical uppercase tracking-widest opacity-80">Mercado Pago Protegido</p>
-            </div>
-          </div>
- 
-          <!-- WhatsApp -->
-          <div class="flex flex-col items-center gap-6 group">
-            <div class="h-20 w-auto flex items-center justify-center p-2">
-              <Image src={waImg} alt="WhatsApp" class="h-full w-auto object-contain transition-all duration-300" width={512} height={512} loading="lazy" quality={90} />
-            </div>
-            <div class="text-center">
-              <p class="font-display text-2xl uppercase mb-2">Consultas Directas</p>
-              <p class="text-gray-500 text-xs font-technical uppercase tracking-widest opacity-80">WhatsApp 24/7</p>
-            </div>
-          </div>
+  {libros.length > 0 && (
+    <section id="libros" class="seccion bg-white">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <h2 class="section-title">Libros</h2>
+        <p class="mt-4 text-base md:text-lg">Herramientas para el pensamiento crítico y la acción popular.</p>
+        <div class={grilla}>
+          {libros.map((p) => <ProductCard {...p} />)}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {aritosYPines.length > 0 && (
+    <section id="aritos-y-pines" class="seccion bg-gris">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <h2 class="section-title">Aritos y pines</h2>
+        <p class="mt-4 text-base md:text-lg">Accesorios con identidad y resistencia.</p>
+        <div class={grilla}>
+          {aritosYPines.map((p) => <ProductCard {...p} />)}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- Envíos, pagos y WhatsApp -->
+  <section class="seccion border-t-2 border-black bg-white" aria-labelledby="como-comprar">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <h2 id="como-comprar" class="section-title">Envíos y pagos</h2>
+      <div class="mt-8 grid gap-8 md:grid-cols-3">
+        <div class="border-t-2 border-black pt-4">
+          <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7zM7 19a2 2 0 100-4 2 2 0 000 4zM17 19a2 2 0 100-4 2 2 0 000 4z" /></svg>
+          <h3 class="mt-4 text-h3">Envíos a todo el país</h3>
+          <p class="mt-2">Por PAQ.AR. El envío se calcula en el carrito, al completar tu dirección.</p>
+        </div>
+        <div class="border-t-2 border-black pt-4">
+          <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15m0 0l-4-4m4 4l-4 4M20 16H5m0 0l4-4m-4 4l4 4" /></svg>
+          <h3 class="mt-4 text-h3">Pagás por transferencia</h3>
+          <p class="mt-2">Armás el pedido en el sitio y coordinamos el pago por WhatsApp.</p>
+        </div>
+        <div class="border-t-2 border-black pt-4">
+          <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5" /></svg>
+          <h3 class="mt-4 text-h3">¿Tenés dudas?</h3>
+          <p class="mt-2"><a href={whatsapp} target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[44px] items-center font-bold text-celeste-700 underline underline-offset-4 hover:text-black">Escribinos por WhatsApp</a></p>
+        </div>
       </div>
     </div>
   </section>
-
-
-
 </Layout>

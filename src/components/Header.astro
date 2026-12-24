@@ -1,28 +1,16 @@
 ---
-import { Image } from 'astro:assets';
-import logoImg from '../assets/images/logo_y_marca_de_la_pagina.webp';
-
-// Header con logo, nav y carrito
+// Header con la marca, nav y carrito. El logo ilustrado completo está en el footer.
 const pathname = Astro.url.pathname;
 const isHome = pathname === '/' || pathname === '';
 const isTienda = pathname.startsWith('/tienda');
 ---
 
-<header id="main-header" class="sticky top-0 z-50 border-b border-black/10 bg-white/95 backdrop-blur-lg transition-all duration-300">
+<header id="main-header" class="sticky top-0 z-50 border-b-2 border-black bg-white">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex items-center justify-between h-16">
 
       <!-- Logo -->
-      <a href="/" class="flex-shrink-0 hover:opacity-80 transition-opacity">
-        <Image
-          src={logoImg}
-          alt="TUC-HUMANO"
-          class="h-12 w-auto"
-          width={500}
-          height={500}
-          loading="eager"
-        />
-      </a>
+      <a href="/" class="inline-flex min-h-[44px] flex-shrink-0 items-center font-display text-2xl uppercase text-black hover:text-celeste-700 sm:text-3xl">TUC-HUMANO</a>
 
       <!-- Nav Desktop -->
       <nav class="hidden md:flex items-center gap-8 h-full">
@@ -71,7 +59,7 @@ const isTienda = pathname.startsWith('/tienda');
     </div>
 
     <!-- Mobile Menu -->
-    <div id="mobile-menu" class="md:hidden hidden pb-4 border-t-4 border-black mt-2 pt-4">
+    <div id="mobile-menu" class="md:hidden hidden pb-4 border-t-2 border-black pt-4">
       <nav class="flex flex-col gap-2">
         <a href="/" data-nav="inicio" data-nav-style="mobile" aria-current={isHome ? 'page' : undefined} class={`font-technical uppercase tracking-widest text-sm font-bold hover:text-celeste-700 hover:bg-gray-50 hover:border-black transition-colors px-4 py-3 border-l-4 ${isHome ? 'text-celeste-700 bg-celeste-50 border-celeste-700' : 'text-black border-transparent'}`}>INICIO</a>
         <a href="/tienda" data-nav="tienda" data-nav-style="mobile" aria-current={isTienda ? 'page' : undefined} class={`font-technical uppercase tracking-widest text-sm font-bold hover:text-celeste-700 hover:bg-gray-50 hover:border-black transition-colors px-4 py-3 border-l-4 ${isTienda ? 'text-celeste-700 bg-celeste-50 border-celeste-700' : 'text-black border-transparent'}`}>TIENDA</a>
@@ -165,29 +153,13 @@ const isTienda = pathname.startsWith('/tienda');
 
     updateActiveNav();
 
-    // Efecto translúcido en scroll
-    window.addEventListener('scroll', () => {
-      const header = document.getElementById('main-header');
-      if (header) {
-        if (window.scrollY > 10) {
-          header.style.background = 'rgba(255,255,255,0.98)';
-          header.style.boxShadow = '0 2px 0 rgba(3,7,18,0.12)';
-          header.style.borderBottomColor = 'rgba(3,7,18,0.12)';
-        } else {
-          header.style.background = 'rgba(255,255,255,0.95)';
-          header.style.boxShadow = 'none';
-          header.style.borderBottomColor = 'rgba(3,7,18,0.1)';
-        }
-      }
-    });
-
     // Loading bar for ClientRouter (view transitions)
     const progressBar = document.createElement('div');
     progressBar.style.position = 'fixed';
     progressBar.style.top = '0';
     progressBar.style.left = '0';
     progressBar.style.height = '3px';
-    progressBar.style.backgroundColor = '#1b9ed9';
+    progressBar.style.backgroundColor = 'var(--celeste)';
     progressBar.style.zIndex = '9999';
     progressBar.style.transition = 'width 0.4s ease';
     progressBar.style.width = '0';
