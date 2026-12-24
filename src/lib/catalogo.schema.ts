@@ -24,6 +24,17 @@ const varianteColor = z.object({
   image_back_url: rutaImagen.optional(),
 });
 
+/** Texto opcional: nulo (no se muestra) o con contenido. */
+const textoOpcional = z.string().trim().min(1).nullable();
+
+/** Una fila de la tabla de medidas, en centímetros. */
+const medidaTalle = z.object({
+  talle: z.string().trim().min(1),
+  ancho_cm: z.number().positive(),
+  largo_cm: z.number().positive(),
+  manga_cm: z.number().positive().optional(),
+});
+
 /** Columnas que lee el sitio (no se usa select('*') para no depender de columnas nuevas). */
 export const COLUMNAS_CATALOGO = [
   'id', 'name', 'slug', 'price', 'old_price', 'description',
@@ -31,6 +42,8 @@ export const COLUMNAS_CATALOGO = [
   'stock_s', 'stock_m', 'stock_l', 'stock_xl', 'stock_unico',
   'has_sizes', 'active', 'color_variants', 'gallery_images',
   'pack_unidades', 'pack_precio', 'pack_nombre', 'pack_nombre_plural', 'pack_unidad', 'pack_unidad_plural',
+  'tabla_talles', 'tela_gramaje', 'tela_composicion', 'tecnica_estampado',
+  'modelo_altura_cm', 'modelo_talle',
 ].join(', ');
 
 export const filaProductoSchema = z
@@ -58,6 +71,13 @@ export const filaProductoSchema = z
     pack_nombre_plural: z.string().nullable(),
     pack_unidad: z.string().nullable(),
     pack_unidad_plural: z.string().nullable(),
+    // Opcionales: con null, el sitio no los muestra (ver PENDIENTES.md).
+    tabla_talles: z.array(medidaTalle).nullable(),
+    tela_gramaje: z.number().int().positive().nullable(),
+    tela_composicion: textoOpcional,
+    tecnica_estampado: textoOpcional,
+    modelo_altura_cm: z.number().int().positive().nullable(),
+    modelo_talle: textoOpcional,
   })
   .superRefine((f, ctx) => {
     if (f.old_price !== null && !(f.old_price > f.price)) {
@@ -92,6 +112,12 @@ export const filaProductoSchema = z
     active: f.active,
     color_variants: f.color_variants,
     gallery_images: f.gallery_images,
+    tabla_talles: f.tabla_talles,
+    tela_gramaje: f.tela_gramaje,
+    tela_composicion: f.tela_composicion,
+    tecnica_estampado: f.tecnica_estampado,
+    modelo_altura_cm: f.modelo_altura_cm,
+    modelo_talle: f.modelo_talle,
     // Columnas pack_* → tipo Pack de src/lib/pricing.ts.
     pack:
       f.pack_unidades === null
@@ -105,6 +131,9 @@ export const filaProductoSchema = z
             unidadPlural: f.pack_unidad_plural!,
           },
   }));
+
+/** Fila de la tabla de medidas de una prenda. */
+export type MedidaTalle = z.output<typeof medidaTalle>;
 
 /** Producto del catálogo, ya validado. */
 export type Product = z.output<typeof filaProductoSchema>;

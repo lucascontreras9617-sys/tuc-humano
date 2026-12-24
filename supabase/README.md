@@ -15,6 +15,7 @@ por WhatsApp).
 | `migrations/20261203160200_permisos_y_rls.sql` | Políticas de acceso y permisos (ver tabla abajo). |
 | `migrations/20261203160300_datos_iniciales_catalogo.sql` | **Migración de datos**: los 6 productos tal como se veían en producción. Se aplica una sola vez. |
 | `migrations/20261203170000_restricciones_products.sql` | `CHECK` de datos (precio, precio tachado, un CHECK de stock por talle, slug kebab-case) y `UNIQUE (slug)`: el panel rechaza un dato inválido al guardarlo y dice qué columna está mal. |
+| `migrations/20261224120000_datos_opcionales_prenda.sql` | Columnas opcionales de medidas, tela y modelo (ver [`PENDIENTES.md`](../PENDIENTES.md)). |
 | `seed.sql` | Datos de prueba **solo para la base local**. |
 
 ## ⚠️ `seed.sql` nunca se corre contra producción
@@ -40,6 +41,9 @@ El catálogo real se cargó una única vez con la migración de datos
 | `color_variants` | jsonb | Lista `[{ name, image_url, image_back_url? }]` o NULL. |
 | `gallery_images` | jsonb | Lista de rutas de imágenes o NULL. |
 | `pack_unidades`, `pack_precio`, `pack_nombre`, `pack_nombre_plural`, `pack_unidad`, `pack_unidad_plural` | int, numeric, text… | Precio por paquete (p. ej. aritos: 2 unidades = par a $23.000). **Todas o ninguna** (CHECK `products_pack_completo`). |
+| `tabla_talles` | jsonb | Medidas en cm: `[{ talle, ancho_cm, largo_cm, manga_cm? }]`. NULL = tabla oculta. |
+| `tela_gramaje`, `tela_composicion`, `tecnica_estampado` | int, text, text | Opcionales. NULL = no se muestran. |
+| `modelo_altura_cm`, `modelo_talle` | int, text | Persona de la foto. Opcionales. NULL = no se muestran. |
 | `updated_at` | timestamptz | Se actualiza solo en cada edición (trigger `products_set_updated_at`). |
 
 La tabla `orders` existe pero no se usa (quedó de la integración con Mercado Pago).

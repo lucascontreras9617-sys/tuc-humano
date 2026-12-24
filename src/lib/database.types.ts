@@ -68,6 +68,8 @@ export type Database = {
           id: string;
           image_back_url: string | null;
           image_url: string | null;
+          modelo_altura_cm: number | null;
+          modelo_talle: string | null;
           name: string | null;
           old_price: number | null;
           pack_nombre: string | null;
@@ -83,6 +85,10 @@ export type Database = {
           stock_s: number | null;
           stock_unico: number | null;
           stock_xl: number | null;
+          tabla_talles: Json | null;
+          tecnica_estampado: string | null;
+          tela_composicion: string | null;
+          tela_gramaje: number | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -95,6 +101,8 @@ export type Database = {
           id: string;
           image_back_url?: string | null;
           image_url?: string | null;
+          modelo_altura_cm?: number | null;
+          modelo_talle?: string | null;
           name?: string | null;
           old_price?: number | null;
           pack_nombre?: string | null;
@@ -110,6 +118,10 @@ export type Database = {
           stock_s?: number | null;
           stock_unico?: number | null;
           stock_xl?: number | null;
+          tabla_talles?: Json | null;
+          tecnica_estampado?: string | null;
+          tela_composicion?: string | null;
+          tela_gramaje?: number | null;
           updated_at?: string;
         };
         Update: {
@@ -121,6 +133,8 @@ export type Database = {
           id?: string;
           image_back_url?: string | null;
           image_url?: string | null;
+          modelo_altura_cm?: number | null;
+          modelo_talle?: string | null;
           name?: string | null;
           old_price?: number | null;
           pack_nombre?: string | null;
@@ -136,6 +150,10 @@ export type Database = {
           stock_s?: number | null;
           stock_unico?: number | null;
           stock_xl?: number | null;
+          tabla_talles?: Json | null;
+          tecnica_estampado?: string | null;
+          tela_composicion?: string | null;
+          tela_gramaje?: number | null;
           updated_at?: string;
         };
         Relationships: [];
