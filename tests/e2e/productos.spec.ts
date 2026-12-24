@@ -2,11 +2,14 @@
 import { test, expect } from '@playwright/test';
 import { precio } from './helpers';
 
+/** Nombre del catálogo: el que se guarda en el carrito y va en el pedido. */
 const NOMBRE_ARITOS = 'Arito de Alpaca Pañuelo de la Memoria | Tuc-Humano';
+/** Nombre que se muestra (src/lib/presentacion.ts). */
+const NOMBRE_VISIBLE = 'Aritos Pañuelo de la Memoria';
 
 test('hallazgo 7: en la ficha de los aritos se compra el par y la unidad, con precios del modelo', async ({ page }) => {
   await page.goto('/producto/aritos-alpaca-con-pasador-de-plata/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(NOMBRE_ARITOS);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(NOMBRE_VISIBLE);
 
   await page.getByRole('button', { name: 'Comprar par' }).click();
   await expect(page.locator('#cart-subtotal-1')).toHaveText(precio('23.000'));
@@ -22,9 +25,9 @@ test('hallazgos 4 y 7: la tarjeta de los aritos en /tienda usa el mismo nombre y
   await page.goto('/tienda/');
   const tarjeta = page.locator('.product-card[data-product-id="prod-5"]');
   await expect(tarjeta).toHaveCount(1);
-  await expect(tarjeta.getByRole('heading', { level: 3 })).toHaveText(NOMBRE_ARITOS);
+  await expect(tarjeta.getByRole('heading', { level: 3 })).toHaveText(NOMBRE_VISIBLE);
 
-  await tarjeta.getByRole('button', { name: `Agregar par de ${NOMBRE_ARITOS}` }).click();
+  await tarjeta.getByRole('button', { name: `Agregar par de ${NOMBRE_VISIBLE}` }).click();
   await expect(page.locator('#cart-subtotal-1')).toHaveText(precio('23.000'));
 });
 

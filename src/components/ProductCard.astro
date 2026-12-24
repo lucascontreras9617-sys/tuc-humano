@@ -1,318 +1,167 @@
 ---
-import { Image, getImage, Picture } from 'astro:assets';
-import type { Pack } from '../lib/pricing';
+import { getImage, Picture } from 'astro:assets';
+import type { Product } from '../lib/catalogo.schema';
+import { formatPrecio, fotosTarjeta, nombreCorto } from '../lib/presentacion';
 import ConsejoTalle from './ConsejoTalle.astro';
+
 const imagesGlob = import.meta.glob<{ default: ImageMetadata }>('/src/assets/images/*.{jpeg,jpg,png,gif,webp}');
+// catalogo.ts ya verificó que cada foto existe en src/assets/.
+const cargar = async (ruta: string) => (await imagesGlob[`/src/assets${ruta}`]()).default;
 
-interface Props {
-  id: string;
-  name: string;
-  slug: string;
-  price: number;
-  old_price?: number | null;
-  image_url: string;
-  image_back_url?: string | null;
-  stock_s?: number;
-  stock_m?: number;
-  stock_l?: number;
-  stock_xl?: number;
-  stock_unico?: number;
-  has_sizes?: boolean;
-  is_featured?: boolean;
-  color_variants?: { name: string, image_url: string, image_back_url?: string }[] | null;
-  gallery_images?: string[] | null;
-  /** Precio por paquete (p. ej. par de aritos): muestra los dos precios y los botones Par / Unidad. */
-  pack?: Pack | null;
-}
+type Props = Product;
 
-const { id, name, slug, price, old_price, image_url, image_back_url, stock_s = 0, stock_m = 0, stock_l = 0, stock_xl = 0, stock_unico = 0, has_sizes = true, is_featured = false, color_variants = null, gallery_images = null, pack = null } = Astro.props;
-const hasStock = has_sizes ? (stock_s > 0 || stock_m > 0 || stock_l > 0 || stock_xl > 0) : stock_unico > 0;
-const useGallerySlideshow = gallery_images && gallery_images.length > 2;
+const p = Astro.props;
+const { id, slug, price, old_price, has_sizes, pack } = p;
+const nombre = nombreCorto(id, p.name);
 
-const formatPrice = (p: number) => new Intl.NumberFormat('es-AR', {
-  style: 'currency',
-  currency: 'ARS',
-  minimumFractionDigits: 0,
-}).format(p);
-
-const formatted = formatPrice(price);
+const talles = [
+  { talle: 'S', stock: p.stock_s },
+  { talle: 'M', stock: p.stock_m },
+  { talle: 'L', stock: p.stock_l },
+  { talle: 'XL', stock: p.stock_xl },
+].filter((t) => t.stock > 0);
+const hayStock = has_sizes ? talles.length > 0 : p.stock_unico > 0;
+const descuento = old_price ? Math.round(((old_price - price) / old_price) * 100) : 0;
 const packLabel = pack ? pack.nombre.charAt(0).toUpperCase() + pack.nombre.slice(1) : '';
-const formattedOld = old_price ? formatPrice(old_price) : null;
-const discountPercent = old_price ? Math.round(((old_price - price) / old_price) * 100) : 0;
 
-const imagePath1 = `/src/assets${image_url}`;
-const imagePath2 = image_back_url ? `/src/assets${image_back_url}` : null;
+const fotos = fotosTarjeta(p);
+const principal = await cargar(fotos.principal);
+const hover = fotos.hover ? await cargar(fotos.hover) : null;
+const colores = await Promise.all(
+  (p.color_variants ?? []).map(async (c) => ({
+    nombre: c.name,
+    foto: (await getImage({ src: await cargar(c.image_url), width: 800, format: 'webp', quality: 70 })).src,
+  })),
+);
 
-const resolvedGalleryImages = await Promise.all((gallery_images || []).map(async (src) => {
-  const imageModule = imagesGlob[`/src/assets${src}`];
-  if (!imageModule) return { src, image: null, avifSrcset: '', webpSrc: src, webpSrcset: '' };
+// Datos que van al carrito: nombre completo y foto principal del catálogo.
+const fotoCarrito = await getImage({ src: await cargar(p.image_url), width: 200, format: 'webp', quality: 75 });
+const cartProduct = JSON.stringify({ id, name: p.name, price, image_url: fotoCarrito.src, has_sizes, pack });
 
-  const image = (await imageModule()).default;
-  const [avifSmall, avifLarge, webpSmall, webpLarge] = await Promise.all([
-    getImage({ src: image, width: 400, format: 'avif', quality: 65 }),
-    getImage({ src: image, width: 800, format: 'avif', quality: 65 }),
-    getImage({ src: image, width: 400, format: 'webp', quality: 65 }),
-    getImage({ src: image, width: 800, format: 'webp', quality: 65 })
-  ]);
-
-  return {
-    src,
-    image,
-    avifSrcset: `${avifSmall.src} 400w, ${avifLarge.src} 800w`,
-    webpSrc: webpSmall.src,
-    webpSrcset: `${webpSmall.src} 400w, ${webpLarge.src} 800w`
-  };
-}));
-
-const img1 = imagesGlob[imagePath1] ? (await imagesGlob[imagePath1]()).default : null;
-const img2 = imagePath2 && imagesGlob[imagePath2] ? (await imagesGlob[imagePath2]()).default : null;
-
-let optimizedImageUrlForCart = image_url;
-if (imagesGlob[imagePath1]) {
-  const optimized = await getImage({ src: imagesGlob[imagePath1]() });
-  optimizedImageUrlForCart = optimized.src;
-}
-const cartProduct = JSON.stringify({ id, name, price, image_url: optimizedImageUrlForCart, has_sizes, pack });
+const sizes = '(max-width: 1023px) 50vw, 400px';
 ---
 
-<article class={`product-card group relative ${is_featured ? 'shadow-[4px_4px_0px_0px_var(--celeste-dark)] border-4 border-celeste-700 overflow-hidden bg-white z-20' : ''}`} data-product-id={id}>
+<article class="product-card group flex h-full flex-col" data-product-id={id}>
   <a href={`/producto/${slug}`} class="block">
-    <!-- Image -->
-    <div class="relative aspect-[3/4] overflow-hidden border-b-2 border-black bg-gray-100">
-      <!-- Foto Principal -->
-      {useGallerySlideshow ? (
-        /* Multi-image gallery slideshow */
-        resolvedGalleryImages.map(({ src, image, avifSrcset, webpSrc, webpSrcset }, idx) => (
-          image ? (
-            <picture class="absolute inset-0 h-full w-full">
-              <source
-                type="image/avif"
-                srcset={idx === 0 ? avifSrcset : undefined}
-                data-srcset={idx === 0 ? undefined : avifSrcset}
-                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              />
-              <img
-                src={idx === 0 ? webpSrc : undefined}
-                srcset={idx === 0 ? webpSrcset : undefined}
-                data-src={idx === 0 ? undefined : webpSrc}
-                data-srcset={idx === 0 ? undefined : webpSrcset}
-                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                alt={`${name} - Vista ${idx + 1}`}
-                width={image.width}
-                height={image.height}
-                class={`gallery-slide h-full w-full object-cover transition-opacity duration-500 ${idx === 0 ? 'opacity-100' : 'opacity-0'}`}
-                data-slide-index={idx}
-                loading="lazy"
-                fetchpriority="low"
-                decoding="async"
-              />
-            </picture>
-          ) : (
-            <img
-              src={idx === 0 ? src : undefined}
-              data-src={idx === 0 ? undefined : src}
-              alt={`${name} - Vista ${idx + 1}`}
-              class={`gallery-slide absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${idx === 0 ? 'opacity-100' : 'opacity-0'}`}
-              data-slide-index={idx}
-              loading="lazy"
-              width="800"
-              height="1067"
-            />
-          )
-        ))
-      ) : (
-        <>
-          {img1 ? (
-            <Picture
-              src={img1}
-              alt={name}
-              formats={['avif', 'webp']}
-              widths={[400, 800]}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              width={img1.width}
-              height={img1.height}
-              class={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${image_back_url ? 'auto-fade-out' : ''}`}
-              loading="lazy"
-              quality={70}
-            />
-          ) : (
-            <Picture
-              src={image_url}
-              alt={name}
-              formats={['avif', 'webp']}
-              widths={[400, 800]}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              width={600}
-              height={800}
-              class={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${image_back_url ? 'auto-fade-out' : ''}`}
-              loading="lazy"
-              quality={70}
-            />
-          )}
-          
-          {/* Foto Secundaria (Solo si existe) */}
-          {img2 ? (
-            <Picture
-              src={img2}
-              alt={`${name} - Vista alternativa`}
-              formats={['avif', 'webp']}
-              widths={[400, 800]}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              width={img2.width}
-              height={img2.height}
-              class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-1000 auto-fade-in"
-              loading="lazy"
-              quality={70}
-            />
-          ) : image_back_url ? (
-            <Picture
-              src={image_back_url}
-              alt={`${name} - Vista alternativa`}
-              formats={['avif', 'webp']}
-              widths={[400, 800]}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              width={600}
-              height={800}
-              class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-1000 auto-fade-in"
-              loading="lazy"
-              quality={70}
-            />
-          ) : null}
-        </>
-      )}
-      <!-- Overlay img for color-swap (uses public/images paths, no Astro hash) -->
-      {color_variants && color_variants.length > 0 && (
-        <img
-          class="card-color-overlay absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300 z-10 bg-white"
-          src=""
-          alt={name}
-          aria-hidden="true"
+    <div class="relative aspect-[3/4] overflow-hidden border-b-2 border-black bg-gris">
+      <Picture
+        src={principal}
+        alt={has_sizes ? `${nombre}, con la estampa de la espalda` : nombre}
+        formats={['avif', 'webp']}
+        fallbackFormat="webp"
+        widths={[300, 400, 600, 800]}
+        sizes={sizes}
+        width={principal.width}
+        height={principal.height}
+        class="foto-principal absolute inset-0 h-full w-full object-cover"
+        loading="lazy"
+        quality={70}
+      />
+      {hover && (
+        <Picture
+          src={hover}
+          alt=""
+          formats={['avif', 'webp']}
+          fallbackFormat="webp"
+          widths={[300, 400, 600, 800]}
+          sizes={sizes}
+          width={hover.width}
+          height={hover.height}
+          class="foto-hover absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-300"
+          loading="lazy"
+          quality={70}
         />
       )}
-
-      {!hasStock && (
-        <div class="absolute inset-0 z-20 flex items-center justify-center bg-white/75">
-          <span class="border-2 border-black bg-black px-4 py-2 font-technical text-xs font-bold uppercase text-white">Sin stock</span>
-        </div>
+      {!hayStock ? (
+        <span class="absolute left-2 top-2 border-2 border-black bg-white px-3 py-1 text-xs font-bold uppercase text-black sm:left-3 sm:top-3">Sin stock</span>
+      ) : descuento > 0 && (
+        <span class="absolute left-2 top-2 bg-black px-3 py-1 text-sm font-bold text-white sm:left-3 sm:top-3">-{descuento}%</span>
       )}
-      
-      <!-- Badges -->
-      <div class="absolute top-3 left-3 flex flex-col gap-2 z-20">
-        {has_sizes && (
-          <span class="bg-celeste-700 px-3 py-1 font-technical text-xs font-bold text-white">
-            OVERSIZE
-          </span>
-        )}
-        {discountPercent > 0 && (
-          <span class="w-fit bg-black px-3 py-1 font-technical text-xs font-bold text-white">
-            -{discountPercent}%
-          </span>
-        )}
-      </div>
     </div>
 
-    <!-- Info -->
-    <div class="p-4 text-center">
-      <h3 class={`font-technical font-bold text-gray-900 leading-tight mb-1 ${is_featured ? 'text-lg' : 'text-base'}`}>{name}</h3>
+    <div class="px-3 pt-4 sm:px-4">
+      <h3 class="nombre text-black">{nombre}</h3>
       {pack ? (
-        <div class="flex items-center justify-center gap-3 mt-1">
-          <p class="text-celeste-700 font-technical font-bold text-sm">{packLabel} <span class="text-lg">{formatPrice(pack.precio)}</span></p>
-          <span class="text-gray-300" aria-hidden="true">|</span>
-          <p class="text-gray-700 font-technical font-bold text-sm">Unit. <span class="text-lg">{formatted}</span></p>
-        </div>
+        <p class="mt-1 flex flex-wrap gap-x-4 font-bold text-celeste-700">
+          <span>{packLabel} {formatPrecio(pack.precio)}</span>
+          <span>Unidad {formatPrecio(price)}</span>
+        </p>
       ) : (
-        <div class="flex items-center justify-center gap-2 mt-1">
-          <p class={`text-celeste-700 font-technical font-bold ${is_featured ? 'text-2xl' : 'text-lg'}`}>{formatted}</p>
-          {formattedOld && (
-            <p class="text-gray-500 text-sm line-through">{formattedOld}</p>
-          )}
-        </div>
+        <p class="mt-1 flex flex-wrap items-baseline gap-x-3">
+          <span class="text-lg font-bold text-celeste-700">{formatPrecio(price)}</span>
+          {old_price && <s class="text-sm text-muted">{formatPrecio(old_price)}</s>}
+        </p>
       )}
     </div>
   </a>
 
-  <!-- Quick Add (shows on hover) -->
-  {hasStock && (
-    <div class={`px-4 pb-4 flex flex-col relative z-20 ${is_featured ? 'gap-2' : 'gap-3'}`} onclick="event.preventDefault();">
-      {color_variants && color_variants.length > 0 && (
-        <div class="flex flex-wrap justify-center gap-1 mb-1">
-          {color_variants.map((variant) => (
-            <button
-              class="card-color-btn relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border-2 border-transparent transition-colors hover:border-black focus-visible:border-celeste-700"
-              data-color={variant.name}
-              data-img={variant.image_url}
-              title={variant.name}
-            >
-              <span aria-hidden="true" class={`h-6 w-6 rounded-full border border-gray-500 ${variant.name === 'Blanco' ? 'bg-gray-50' : variant.name === 'Negro' ? 'bg-ink' : 'bg-gray-400'}`}></span>
-              <span class="sr-only">{variant.name}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      {has_sizes && (
-        <>
-          <select class={`quick-add-size w-full min-h-[44px] border border-gray-300 py-2 px-3 focus:ring-celeste-700 focus:border-celeste-700 bg-white text-gray-900 cursor-pointer ${is_featured ? 'text-sm font-bold' : 'text-sm'}`}>
-             <option value="">Elegí tu talle</option>
-             {stock_s && stock_s > 0 ? <option value="S">Talle S</option> : null}
-             {stock_m && stock_m > 0 ? <option value="M">Talle M</option> : null}
-             {stock_l && stock_l > 0 ? <option value="L">Talle L</option> : null}
-             {stock_xl && stock_xl > 0 ? <option value="XL">Talle XL</option> : null}
-          </select>
-          <div class="quick-add-oversize-tip hidden mt-2"><ConsejoTalle producto={name} /></div>
-        </>
-      )}
-
-      {pack ? (
-        <div class="flex gap-2">
-          <button
-            class="btn-primary add-to-cart-quick flex-1 font-bold flex items-center justify-center gap-2 py-2 px-2 text-sm"
-            data-product={cartProduct}
-            data-qty={pack.unidades}
-            aria-label={`Agregar ${pack.nombre} de ${name}`}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-            </svg>
-            {packLabel}
-          </button>
-          <button
-            class="btn-secondary add-to-cart-quick flex-1 font-bold flex items-center justify-center gap-2 py-2 px-2 text-sm"
-            data-product={cartProduct}
-            data-qty="1"
-            aria-label={`Agregar una unidad de ${name}`}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-            </svg>
-            Unidad
-          </button>
-        </div>
-      ) : (
-      <div class="flex gap-2">
-        <button
-          class={`btn-primary add-to-cart-quick flex-1 font-bold flex items-center justify-center gap-3 ${is_featured ? 'py-3 text-lg' : 'py-2 text-sm'}`}
-          data-product={cartProduct}
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class={`${is_featured ? 'h-5 w-5' : 'h-4 w-4'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-          </svg>
-          Comprar
-        </button>
-      </div>
-      )}
-      <p class="quick-add-color-error text-red-700 text-xs hidden text-center mt-1">⚠️ Seleccioná un color</p>
-      <p class="quick-add-error text-red-700 text-xs hidden text-center mt-1">⚠️ Seleccioná un talle</p>
-    </div>
-  )}
+  <div class="mt-auto flex flex-col gap-3 p-3 pt-4 sm:p-4">
+    {hayStock ? (
+      <>
+        {colores.length > 0 && (
+          <div>
+            <div class="-ml-2 flex" role="group" aria-label={`Color de ${nombre}`}>
+              {colores.map((c) => (
+                <button
+                  type="button"
+                  class="card-color-btn inline-flex min-w-[44px] items-center justify-center"
+                  data-color={c.nombre}
+                  data-img={c.foto}
+                  aria-pressed="false"
+                  title={c.nombre}
+                >
+                  <span aria-hidden="true" class:list={['muestra h-7 w-7 rounded-full border-2 border-black', c.nombre === 'Blanco' ? 'bg-white' : c.nombre === 'Negro' ? 'bg-black' : 'bg-gray-400']}></span>
+                  <span class="sr-only">{c.nombre}</span>
+                </button>
+              ))}
+            </div>
+            <p class="quick-add-color-error hidden text-sm font-bold text-red-700" role="alert">Elegí un color</p>
+          </div>
+        )}
+        {has_sizes && (
+          <div>
+            <select class="quick-add-size form-input cursor-pointer" aria-label={`Talle de ${nombre}`}>
+              <option value="">Tu talle</option>
+              {talles.map(({ talle }) => <option value={talle}>Talle {talle}</option>)}
+            </select>
+            <p class="quick-add-error mt-1 hidden text-sm font-bold text-red-700" role="alert">Elegí un talle</p>
+            <div class="quick-add-oversize-tip mt-2 hidden"><ConsejoTalle id={id} producto={p.name} /></div>
+          </div>
+        )}
+        {pack ? (
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn-primary add-to-cart-quick flex-1 px-3" data-product={cartProduct} data-qty={pack.unidades} aria-label={`Agregar ${pack.nombre} de ${nombre}`}>{packLabel}</button>
+            <button type="button" class="btn-secondary add-to-cart-quick flex-1 px-3" data-product={cartProduct} data-qty="1" aria-label={`Agregar una unidad de ${nombre}`}>Unidad</button>
+          </div>
+        ) : (
+          <button type="button" class="btn-primary add-to-cart-quick w-full" data-product={cartProduct} aria-label={`Comprar ${nombre}`}>Comprar</button>
+        )}
+      </>
+    ) : (
+      <a href={`/producto/${slug}`} class="btn-secondary w-full px-3">Ver producto</a>
+    )}
+  </div>
 </article>
 
 <style>
-  .animate-pulse-subtle {
-    animation: pulse-subtle 3s infinite;
+  /* El nombre va en la fuente de texto: la display queda para los títulos. */
+  .nombre {
+    font-family: theme('fontFamily.sans');
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.3;
+    text-transform: none;
   }
-  @keyframes pulse-subtle {
-    0%, 100% { transform: scale(1); box-shadow: 0 10px 20px -10px rgba(0,174,239,0.5); }
-    50% { transform: scale(1.02); box-shadow: 0 15px 30px -10px rgba(0,174,239,0.7); }
+  @media (min-width: 640px) {
+    .nombre { font-size: 1.25rem; }
+  }
+  @media (hover: hover) {
+    .product-card:hover :global(.foto-hover) { opacity: 1; }
+  }
+  .card-color-btn[aria-pressed='true'] .muestra {
+    outline: 3px solid var(--celeste-dark);
+    outline-offset: 2px;
   }
 </style>
 
@@ -320,169 +169,59 @@ const cartProduct = JSON.stringify({ id, name, price, image_url: optimizedImageU
   import { addToCart as addFn, openCart } from '../lib/cart';
 
   document.addEventListener('astro:page-load', () => {
-    // Gallery slideshow for cards with multiple images
-    document.querySelectorAll('.product-card').forEach(card => {
-      const slides = card.querySelectorAll('.gallery-slide');
-      if (slides.length < 2) return;
-      let current = 0;
-      let isChanging = false;
+    document.querySelectorAll<HTMLElement>('.product-card').forEach((card) => {
+      const select = card.querySelector<HTMLSelectElement>('.quick-add-size');
+      const errorTalle = card.querySelector<HTMLElement>('.quick-add-error');
+      const errorColor = card.querySelector<HTMLElement>('.quick-add-color-error');
+      const colores = card.querySelectorAll<HTMLButtonElement>('.card-color-btn');
+      let elegido: HTMLButtonElement | null = null;
 
-      const interval = setInterval(async () => {
-        if (isChanging) return;
-        isChanging = true;
-
-        const next = (current + 1) % slides.length;
-        const nextImage = slides[next] as HTMLImageElement;
-        const source = nextImage.parentElement?.querySelector<HTMLSourceElement>('source[data-srcset]');
-
-        if (source) {
-          source.srcset = source.dataset.srcset || '';
-          source.removeAttribute('data-srcset');
-        }
-        if (nextImage.dataset.srcset) {
-          nextImage.srcset = nextImage.dataset.srcset;
-          nextImage.removeAttribute('data-srcset');
-        }
-        if (nextImage.dataset.src) {
-          nextImage.src = nextImage.dataset.src;
-          nextImage.removeAttribute('data-src');
-        }
-
-        try {
-          await nextImage.decode();
-          slides[current].classList.remove('opacity-100');
-          slides[current].classList.add('opacity-0');
-          current = next;
-          slides[current].classList.remove('opacity-0');
-          slides[current].classList.add('opacity-100');
-        } catch {
-          // Keep the current photo visible if the next image fails to load.
-        } finally {
-          isChanging = false;
-        }
-      }, 4000);
-      // Cleanup on page swap
-      document.addEventListener('astro:before-preparation', () => clearInterval(interval), { once: true });
-    });
-
-    // Escuchar el cambio en el selector de talles rápido para mostrar/ocultar el consejo
-    document.querySelectorAll('.quick-add-size').forEach(select => {
-      select.addEventListener('change', (e) => {
-        const s = e.currentTarget as HTMLSelectElement;
-        const card = s.closest('.product-card');
-        if (!card) return;
-        const tip = card.querySelector('.quick-add-oversize-tip');
-        if (tip) {
-          if (s.value) {
-            tip.classList.remove('hidden');
-          } else {
-            tip.classList.add('hidden');
-          }
-        }
+      select?.addEventListener('change', () => {
+        card.querySelector('.quick-add-oversize-tip')?.classList.toggle('hidden', !select.value);
+        if (select.value) errorTalle?.classList.add('hidden');
       });
-    });
 
-    document.querySelectorAll('.card-color-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const b = e.currentTarget as HTMLButtonElement;
-        const card = b.closest('.product-card');
-        if (!card) return;
-        
-        card.querySelectorAll('.card-color-btn').forEach(oldBtn => oldBtn.classList.remove('ring-2', 'ring-offset-1', 'ring-black', 'border-transparent'));
-        b.classList.add('ring-2', 'ring-offset-1', 'ring-black', 'border-transparent');
-        
-        // Use the overlay img (served from /public) to swap images without Astro hash issues
-        const overlay = card.querySelector('.card-color-overlay') as HTMLImageElement;
-        if (overlay) {
-          const newSrc = b.dataset.img || '';
-          overlay.src = newSrc;
-          overlay.style.opacity = newSrc ? '1' : '0';
-        }
-        
-        const addBtn = card.querySelector('.add-to-cart-quick') as HTMLButtonElement;
-        if (addBtn) {
-            addBtn.dataset.selectedColor = b.dataset.color;
-            addBtn.dataset.selectedImg = b.dataset.img;
-        }
-        
-        const err = card.querySelector('.quick-add-color-error');
-        if (err) err.classList.add('hidden');
+      colores.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          elegido = btn;
+          colores.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          errorColor?.classList.add('hidden');
+          // La foto del color reemplaza a la principal (se descarga recién al elegirla).
+          const img = card.querySelector<HTMLImageElement>('.foto-principal')!;
+          img.closest('picture')?.querySelectorAll('source').forEach((s) => s.remove());
+          img.removeAttribute('srcset');
+          img.src = btn.dataset.img || '';
+        });
       });
-    });
 
-    document.querySelectorAll('.add-to-cart-quick').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        
-        const button = e.currentTarget as HTMLButtonElement;
-        const card = button.closest('.product-card');
-        if (!card) return;
-
-        const product = JSON.parse(button.dataset.product || '{}');
-        let size = 'UNICO';
-        
-        const colorBtns = card.querySelectorAll('.card-color-btn');
-        let color = button.dataset.selectedColor;
-        
-        if (colorBtns.length > 0 && !color) {
-            const err = card.querySelector('.quick-add-color-error');
-            if (err) err.classList.remove('hidden');
+      card.querySelectorAll<HTMLButtonElement>('.add-to-cart-quick').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const product = JSON.parse(btn.dataset.product || '{}');
+          const faltaColor = colores.length > 0 && !elegido;
+          const faltaTalle = product.has_sizes && !select?.value;
+          errorColor?.classList.toggle('hidden', !faltaColor);
+          errorTalle?.classList.toggle('hidden', !faltaTalle);
+          if (faltaColor || faltaTalle) {
+            (faltaColor ? colores[0] : select)?.focus();
             return;
-        }
+          }
 
-        if (product.has_sizes) {
-           const select = card.querySelector('.quick-add-size') as HTMLSelectElement;
-           if (!select || !select.value) {
-              const err = card.querySelector('.quick-add-error');
-              if (err) err.classList.remove('hidden');
-              return;
-           }
-           size = select.value;
-        }
-
-        // Par / Unidad: data-qty indica cuántas unidades agrega el botón.
-        const qty = Math.max(1, parseInt(button.dataset.qty || '1', 10));
-        for (let i = 0; i < qty; i++) {
-          addFn({
-            productId: product.id,
-            name: product.name,
-            size: size as any,
-            color: color || undefined,
-            price: product.price,
-            image: button.dataset.selectedImg || product.image_url || '/images/parte de frente de la remera.webp',
-            pack: product.pack ?? null,
-          });
-        }
-        
-        const err = card.querySelector('.quick-add-error');
-        if (err) err.classList.add('hidden');
-        const colorErr = card.querySelector('.quick-add-color-error');
-        if (colorErr) colorErr.classList.add('hidden');
-        
-        openCart();
+          // Par / Unidad: data-qty indica cuántas unidades agrega el botón.
+          const qty = Math.max(1, parseInt(btn.dataset.qty || '1', 10));
+          for (let i = 0; i < qty; i++) {
+            addFn({
+              productId: product.id,
+              name: product.name,
+              size: (product.has_sizes ? select!.value : 'UNICO') as any,
+              color: elegido?.dataset.color,
+              price: product.price,
+              image: elegido?.dataset.img || product.image_url,
+              pack: product.pack ?? null,
+            });
+          }
+          openCart();
+        });
       });
     });
   });
 </script>
-
-<style>
-  @keyframes fadeOut {
-    0%, 45% { opacity: 1; }
-    50%, 95% { opacity: 0; }
-    100% { opacity: 1; }
-  }
-  @keyframes fadeIn {
-    0%, 45% { opacity: 0; }
-    50%, 95% { opacity: 1; }
-    100% { opacity: 0; }
-  }
-  .auto-fade-out {
-    animation: fadeOut 8s infinite ease-in-out;
-  }
-  .auto-fade-in {
-    animation: fadeIn 8s infinite ease-in-out;
-  }
-</style>

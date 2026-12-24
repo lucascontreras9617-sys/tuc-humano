@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import ProductDetail from '../../components/ProductDetail.astro';
 import TablaTalles from '../../components/TablaTalles.astro';
+import { nombreCorto } from '../../lib/presentacion';
 import { getProducts } from '../../lib/catalogo';
 
 export async function getStaticPaths() {
@@ -30,7 +31,7 @@ const { product } = Astro.props;
       <span>›</span>
       <a href="/tienda" class="hover:text-celeste-700 transition-colors">Tienda</a>
       <span>›</span>
-      <span class="text-gray-700 font-medium truncate max-w-xs">{product.name}</span>
+      <span class="text-gray-700 font-medium ">{nombreCorto(product.id, product.name)}</span>
     </nav>
 
     <ProductDetail product={product} />

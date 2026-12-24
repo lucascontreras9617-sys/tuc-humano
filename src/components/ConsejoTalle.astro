@@ -1,20 +1,20 @@
 ---
 // Único consejo de talle del sitio (ficha y tarjeta de la tienda).
+import { nombreCorto } from '../lib/presentacion';
 import { linkWhatsApp } from '../lib/whatsapp';
 
 interface Props {
+  id: string;
   /** Nombre del producto tal como está en el catálogo. */
   producto: string;
 }
 
-// El nombre del catálogo trae la marca al final ("… | Tuc-Humano"): en el chat sobra.
-const nombre = Astro.props.producto.split('|')[0].trim();
+const nombre = nombreCorto(Astro.props.id, Astro.props.producto);
 const numero = import.meta.env.PUBLIC_WHATSAPP_NUMBER || '5493814422077';
 const link = linkWhatsApp(numero, `¡Hola! Tengo una duda con el talle de: ${nombre}`);
 ---
 
 <p class="consejo-talle border-l-2 border-celeste-700 bg-celeste-50 p-3 text-left text-sm leading-relaxed text-gray-900">
   Calce oversize, más amplio que una remera común. ¿Dudás con el talle?
-  <!-- stopPropagation: en la tarjeta, el contenedor cancela los clics. -->
-  <a href={link} target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="font-bold text-celeste-800 underline underline-offset-2 hover:text-black">Escribinos por WhatsApp.</a>
+  <a href={link} target="_blank" rel="noopener noreferrer" class="font-bold text-celeste-800 underline underline-offset-2 hover:text-black">Escribinos por WhatsApp.</a>
 </p>

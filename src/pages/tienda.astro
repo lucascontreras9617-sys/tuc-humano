@@ -5,91 +5,29 @@ import { getProducts } from '../lib/catalogo';
 
 // Catálogo desde Supabase (en el build). Si falla, el build se detiene: ver catalogo.ts.
 const products = await getProducts();
+
+// Primero las remeras, después los aritos y al final el resto.
+const grupo = (slug: string) => (slug.includes('remera') ? 0 : slug.includes('arito') ? 1 : 2);
+const ordenados = [...products].sort((a, b) => grupo(a.slug) - grupo(b.slug));
 ---
 
 <Layout
   title="Tienda | TUC-HUMANO — Remeras Oversize"
   description="Explorá nuestra colección de remeras oversize con diseño artístico tucumano. Stock real, talles S a XL."
 >
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-16">
 
     <!-- Page Header -->
-    <div class="text-center mb-12">
-      <span class="inline-block border-2 border-black bg-white text-black text-xs font-bold px-4 py-2 uppercase tracking-widest mb-4">
-        Colección
-      </span>
+    <div class="mb-8 lg:mb-12">
       <h1 class="text-h1">Nuestra tienda</h1>
-      <p class="text-lg text-gray-600 font-sans font-medium max-w-lg mx-auto mt-3">
+      <p class="mt-4 max-w-xl text-base md:text-lg">
         Remeras oversize de algodón, con diseño propio y conciencia social. Desde Tucumán, para toda la patria.
       </p>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-      <!-- 1. T-Shirt First -->
-      {products.filter(p => p.slug.includes('remera')).map(p => (
-        <ProductCard
-          id={p.id}
-          name={p.name}
-          slug={p.slug}
-          price={p.price}
-          old_price={p.old_price}
-          image_url={p.image_url}
-          image_back_url={p.image_back_url}
-          stock_s={p.stock_s}
-          stock_m={p.stock_m}
-          stock_l={p.stock_l}
-          stock_xl={p.stock_xl}
-          stock_unico={p.stock_unico}
-          has_sizes={p.has_sizes}
-          color_variants={p.color_variants}
-          pack={p.pack}
-        />
-      ))}
-
-      <!-- 2. Aritos (precio por par y por unidad, desde el modelo de producto) -->
-      {products.filter(p => p.slug.includes('arito')).map(p => (
-        <ProductCard
-          id={p.id}
-          name={p.name}
-          slug={p.slug}
-          price={p.price}
-          old_price={p.old_price}
-          image_url={p.image_url}
-          image_back_url={p.image_back_url}
-          stock_s={p.stock_s}
-          stock_m={p.stock_m}
-          stock_l={p.stock_l}
-          stock_xl={p.stock_xl}
-          stock_unico={p.stock_unico}
-          has_sizes={p.has_sizes}
-          color_variants={p.color_variants}
-          pack={p.pack}
-        />
-      ))}
-
-      <!-- 3. The rest (Libros, Pines, etc) -->
-      {products.filter(p => !p.slug.includes('arito') && !p.slug.includes('remera')).map(p => (
-        <ProductCard
-          id={p.id}
-          name={p.name}
-          slug={p.slug}
-          price={p.price}
-          old_price={p.old_price}
-          image_url={p.image_url}
-          image_back_url={p.image_back_url}
-          stock_s={p.stock_s}
-          stock_m={p.stock_m}
-          stock_l={p.stock_l}
-          stock_xl={p.stock_xl}
-          stock_unico={p.stock_unico}
-          has_sizes={p.has_sizes}
-          color_variants={p.color_variants}
-          pack={p.pack}
-        />
-      ))}
+    <div class="grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-3 lg:gap-8">
+      {ordenados.map((p) => <ProductCard {...p} />)}
     </div>
 
   </div>
-
-
 </Layout>

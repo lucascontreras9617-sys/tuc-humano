@@ -229,6 +229,7 @@ const packsJson = JSON.stringify(packsDelCatalogo).replace(/</g, '\\u003c');
   import { cotizarEnvio, type OpcionEnvio } from '../lib/shippingCalculator';
   import { describirCantidad, desglose, totalLinea } from '../lib/pricing';
   import { linkWhatsApp } from '../lib/whatsapp';
+  import { nombreCorto } from '../lib/presentacion';
 
   document.addEventListener('astro:page-load', () => {
     // Carritos guardados antes de la Fase 0.7: completar el pack desde el catálogo.
@@ -343,6 +344,7 @@ const packsJson = JSON.stringify(packsDelCatalogo).replace(/</g, '\\u003c');
 
       items.forEach((item) => {
         const lineTotal = totalLinea(item);
+        const nombre = nombreCorto(item.productId, item.name);
 
         // Detalle del precio por paquete (p. ej. "1 par × $ 23.000 + 1 unit. × $ 15.000").
         let pricingHint = '';
@@ -362,20 +364,20 @@ const packsJson = JSON.stringify(packsDelCatalogo).replace(/</g, '\\u003c');
         const row = document.createElement('div');
         row.className = 'cart-item-row flex items-start gap-4 border-b border-gray-200 py-3';
         row.innerHTML = `
-          <img src="${item.image}" alt="${item.name}" class="h-20 w-16 flex-shrink-0 border border-gray-300 bg-gray-100 object-cover" width="64" height="80" loading="lazy" />
+          <img src="${item.image}" alt="${nombre}" class="h-20 w-16 flex-shrink-0 border border-gray-300 bg-gray-100 object-cover" width="64" height="80" loading="lazy" />
           <div class="flex-grow min-w-0">
-            <p class="truncate font-technical text-sm font-bold leading-tight text-gray-900">${item.name}</p>
+            <p class="truncate font-technical text-sm font-bold leading-tight text-gray-900">${nombre}</p>
             ${talleText}
             <p class="mt-0.5 font-technical text-sm font-bold text-gray-900">${formatPrice(lineTotal)}</p>
             ${pricingHint}
             <div class="flex items-center gap-2 mt-1.5">
               <button data-pid="${item.productId}" data-size="${item.size}" data-color="${item.color || ''}" data-action="dec"
-                class="qty-btn inline-flex h-11 w-11 items-center justify-center border border-gray-400 bg-white font-bold text-gray-900 transition-colors hover:border-black hover:bg-black hover:text-white" aria-label="Disminuir cantidad de ${item.name}">−</button>
+                class="qty-btn inline-flex h-11 w-11 items-center justify-center border border-gray-400 bg-white font-bold text-gray-900 transition-colors hover:border-black hover:bg-black hover:text-white" aria-label="Disminuir cantidad de ${nombre}">−</button>
               <span class="w-6 text-center text-sm font-bold text-gray-900">${item.quantity}</span>
               <button data-pid="${item.productId}" data-size="${item.size}" data-color="${item.color || ''}" data-action="inc"
-                class="qty-btn inline-flex h-11 w-11 items-center justify-center border border-gray-400 bg-white font-bold text-gray-900 transition-colors hover:border-black hover:bg-black hover:text-white" aria-label="Aumentar cantidad de ${item.name}">+</button>
+                class="qty-btn inline-flex h-11 w-11 items-center justify-center border border-gray-400 bg-white font-bold text-gray-900 transition-colors hover:border-black hover:bg-black hover:text-white" aria-label="Aumentar cantidad de ${nombre}">+</button>
               <button data-pid="${item.productId}" data-size="${item.size}" data-color="${item.color || ''}" data-action="remove"
-                class="remove-btn ml-auto inline-flex h-11 w-11 items-center justify-center text-gray-700 transition-colors hover:bg-red-50 hover:text-red-700" aria-label="Quitar ${item.name} del carrito">
+                class="remove-btn ml-auto inline-flex h-11 w-11 items-center justify-center text-gray-700 transition-colors hover:bg-red-50 hover:text-red-700" aria-label="Quitar ${nombre} del carrito">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                 </svg>
