@@ -76,9 +76,7 @@ navegador). Cada producto activo se valida con Zod (`src/lib/catalogo.schema.ts`
 - no hay productos activos;
 - un producto activo no cumple las reglas (mismas que los `CHECK`, más la forma de
   `color_variants`/`gallery_images` y el pack completo) o comparte slug con otro;
-- una imagen no existe en el proyecto: `image_url`/`image_back_url` en
-  `src/assets/`; `gallery_images`, las fotos de `color_variants` e `image_url` (si
-  hay galería) en `public/`.
+- una imagen no existe en `src/assets/`.
 
 El mensaje dice el `id`, el campo y el motivo. Se corrige en el panel y se vuelve a
 publicar. Un producto **inactivo** no se valida ni se publica.
@@ -86,8 +84,8 @@ publicar. Un producto **inactivo** no se valida ni se publica.
 ## Cambiar precios, stock o productos
 
 Desde el **panel de Supabase** → Table Editor → `products`. No hace falta un PR.
-Las fotos nuevas tienen que estar antes en el repo (`src/assets/images/` y, si se usan
-en galería o colores, también `public/images/`): si no, el build falla.
+Las fotos nuevas tienen que estar antes en el repo, en `src/assets/images/`: si no, el
+build falla.
 `updated_at` registra la edición. El sitio es estático: después de editar hay que
 **publicar** (botón "Publicar catálogo" en GitHub Actions o `npm run publicar`). Ver
 [`docs/operacion.md`](../docs/operacion.md), que también explica qué hacer si el build

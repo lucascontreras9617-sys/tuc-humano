@@ -25,27 +25,22 @@ export class CatalogoError extends Error {
   }
 }
 
-// Dónde tiene que estar cada imagen, según cómo la usa el sitio:
-//  - image_url / image_back_url pasan por el optimizador de Astro → src/assets/.
-//  - gallery_images y las imágenes de color_variants se usan con <img> directo
-//    (galería y cambio de color en la ficha y la tarjeta) → public/.
-//  - Con galería, la ficha también usa image_url con <img> directo → public/.
+// Todas las fotos de productos pasan por el optimizador de Astro (tamaños y
+// formatos modernos): tienen que estar en src/assets/.
 const RAIZ = process.cwd();
 const enAssets = (ruta: string) => existsSync(join(RAIZ, 'src/assets', ruta));
-const enPublic = (ruta: string) => existsSync(join(RAIZ, 'public', ruta));
 
 function imagenesFaltantes(p: Product): string[] {
   const faltan: string[] = [];
-  const pedir = (campo: string, ruta: string | null | undefined, existe: (r: string) => boolean, donde: string) => {
-    if (ruta && !existe(ruta)) faltan.push(`- ${p.id}: ${campo} = ${ruta} (no existe en ${donde})`);
+  const pedir = (campo: string, ruta: string | null | undefined) => {
+    if (ruta && !enAssets(ruta)) faltan.push(`- ${p.id}: ${campo} = ${ruta} (no existe en src/assets/)`);
   };
-  pedir('image_url', p.image_url, enAssets, 'src/assets/');
-  pedir('image_back_url', p.image_back_url, enAssets, 'src/assets/');
-  p.gallery_images?.forEach((ruta, i) => pedir(`gallery_images[${i}]`, ruta, enPublic, 'public/'));
-  if (p.gallery_images?.length) pedir('image_url (usada en la galería)', p.image_url, enPublic, 'public/');
+  pedir('image_url', p.image_url);
+  pedir('image_back_url', p.image_back_url);
+  p.gallery_images?.forEach((ruta, i) => pedir(`gallery_images[${i}]`, ruta));
   p.color_variants?.forEach((c) => {
-    pedir(`color_variants[${c.name}].image_url`, c.image_url, enPublic, 'public/');
-    pedir(`color_variants[${c.name}].image_back_url`, c.image_back_url, enPublic, 'public/');
+    pedir(`color_variants[${c.name}].image_url`, c.image_url);
+    pedir(`color_variants[${c.name}].image_back_url`, c.image_back_url);
   });
   return faltan;
 }

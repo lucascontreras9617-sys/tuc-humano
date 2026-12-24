@@ -1,0 +1,135 @@
+---
+// Galería de la ficha: se desliza con el dedo en celular y con miniaturas en
+// pantallas más grandes. Al elegir un color, ProductDetail avisa con el evento
+// "galeria:color" y quedan solo las fotos de ese color.
+import { Image, Picture } from 'astro:assets';
+import type { Product } from '../lib/catalogo.schema';
+import { fotosFicha } from '../lib/presentacion';
+
+interface Props {
+  product: Product;
+  nombre: string;
+  descuento: number;
+}
+
+const { product, nombre, descuento } = Astro.props;
+const imagesGlob = import.meta.glob<{ default: ImageMetadata }>('/src/assets/images/*.{jpeg,jpg,png,gif,webp}');
+
+const fotos = await Promise.all(
+  fotosFicha(product).map(async (f) => ({ ...f, img: (await imagesGlob[`/src/assets${f.ruta}`]()).default })),
+);
+const primerColor = fotos[0].color;
+const visibles = fotos.filter((f) => f.color === primerColor).length;
+const alt = (i: number, color: string | null) =>
+  `${nombre}${color ? `, color ${color.toLowerCase()}` : ''}${fotos.length > 1 ? `, foto ${i + 1}` : ''}`;
+// Posición de cada foto dentro de su color.
+const posicion = (i: number) => fotos.slice(0, i).filter((f) => f.color === fotos[i].color).length;
+---
+
+<div id="galeria" class="min-w-0 space-y-3">
+  <div class="relative border-2 border-black bg-gris shadow-dura">
+    <div
+      id="galeria-pista"
+      class="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+      role="region"
+      aria-label={`Fotos de ${nombre}`}
+      tabindex={fotos.length > 1 ? 0 : undefined}
+    >
+      {fotos.map((f, i) => (
+        <div class:list={['foto aspect-[3/4] w-full shrink-0 snap-center', f.color !== primerColor && 'hidden']} data-color={f.color}>
+          <Picture
+            src={f.img}
+            alt={alt(posicion(i), f.color)}
+            formats={['avif', 'webp']}
+            fallbackFormat="webp"
+            widths={[400, 600, 900, 1200]}
+            sizes="(max-width: 1023px) calc(100vw - 36px), 740px"
+            width={f.img.width}
+            height={f.img.height}
+            class="h-full w-full object-cover"
+            loading={i === 0 ? 'eager' : 'lazy'}
+            fetchpriority={i === 0 ? 'high' : 'auto'}
+            quality={80}
+          />
+        </div>
+      ))}
+    </div>
+    {descuento > 0 && (
+      <span class="pointer-events-none absolute left-3 top-3 bg-black px-3 py-1 text-sm font-bold text-white">-{descuento}%</span>
+    )}
+    {fotos.length > 1 && (
+      <p id="galeria-posicion" class:list={['pointer-events-none absolute bottom-3 right-3 border-2 border-black bg-white px-2 py-0.5 text-sm font-bold text-black sm:hidden', visibles < 2 && 'hidden']}>
+        <span class="sr-only">Foto </span><span data-actual>1</span> / <span data-total>{visibles}</span>
+      </p>
+    )}
+  </div>
+
+  {fotos.length > 1 && (
+    <div id="galeria-miniaturas" class:list={['hidden gap-3', visibles > 1 && 'sm:flex']}>
+      {fotos.map((f, i) => (
+        <button
+          type="button"
+          class:list={['miniatura aspect-[3/4] w-24 border-2 border-gray-300 bg-gris hover:border-black', f.color !== primerColor && 'hidden']}
+          data-color={f.color}
+          aria-label={`Ver foto ${posicion(i) + 1}`}
+          aria-current={i === 0 ? 'true' : undefined}
+        >
+          <Image src={f.img} alt="" width={200} height={Math.round((200 * f.img.height) / f.img.width)} format="webp" quality={70} loading="lazy" class="h-full w-full object-cover" />
+        </button>
+      ))}
+    </div>
+  )}
+</div>
+
+<style>
+  #galeria-pista { scrollbar-width: none; }
+  #galeria-pista::-webkit-scrollbar { display: none; }
+  .miniatura[aria-current='true'] {
+    border-color: var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+</style>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const galeria = document.getElementById('galeria');
+    const pista = document.getElementById('galeria-pista');
+    if (!galeria || !pista) return;
+
+    const contador = document.getElementById('galeria-posicion');
+    const miniaturas = document.getElementById('galeria-miniaturas');
+    const fotos = [...pista.querySelectorAll<HTMLElement>('.foto')];
+    const botones = [...galeria.querySelectorAll<HTMLButtonElement>('.miniatura')];
+    const visibles = () => fotos.filter((f) => !f.classList.contains('hidden'));
+
+    function marcar() {
+      const lista = visibles();
+      const i = Math.min(lista.length - 1, Math.max(0, Math.round(pista!.scrollLeft / (pista!.clientWidth || 1))));
+      const actual = fotos.indexOf(lista[i]);
+      botones.forEach((b, n) => (n === actual ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+      if (contador) {
+        contador.querySelector('[data-actual]')!.textContent = String(i + 1);
+        contador.querySelector('[data-total]')!.textContent = String(lista.length);
+      }
+    }
+
+    pista.addEventListener('scroll', marcar, { passive: true });
+
+    botones.forEach((b, n) => {
+      b.addEventListener('click', () => {
+        const suave = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+        pista.scrollTo({ left: visibles().indexOf(fotos[n]) * pista.clientWidth, behavior: suave ? 'smooth' : 'auto' });
+      });
+    });
+
+    galeria.addEventListener('galeria:color', (e) => {
+      const color = (e as CustomEvent<string>).detail;
+      [...fotos, ...botones].forEach((el) => el.classList.toggle('hidden', el.dataset.color !== color));
+      const varias = visibles().length > 1;
+      contador?.classList.toggle('hidden', !varias);
+      miniaturas?.classList.toggle('sm:flex', varias);
+      pista.scrollTo({ left: 0, behavior: 'auto' });
+      marcar();
+    });
+  });
+</script>

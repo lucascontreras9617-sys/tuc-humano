@@ -44,7 +44,7 @@ manda un email de "Deployment Failed".
 
 | Mensaje | Qué pasó | Qué hacer |
 |---|---|---|
-| `no existe en src/assets/` o `public/` | La foto no está en el repo | Agregarla con un PR, o corregir la ruta en el panel |
+| `no existe en src/assets/` | La foto no está en el repo | Agregarla con un PR, o corregir la ruta en el panel |
 | `Supabase no respondió` | Base pausada o caída | Ver "Supabase pausado" |
 | `no hay productos activos` | Todos los productos con `active = false` | Activar al menos uno |
 | `slug … repetido` | Dos productos con el mismo slug | Cambiar uno (el panel ya lo impide desde la Fase 2) |

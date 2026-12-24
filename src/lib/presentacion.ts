@@ -38,3 +38,21 @@ export function fotosTarjeta(p: FotosProducto): { principal: string; hover: stri
   if (p.image_back_url && !p.color_variants?.length) return { principal: p.image_back_url, hover: p.image_url };
   return { principal: p.image_url, hover: null };
 }
+
+interface FotosFicha extends FotosProducto {
+  gallery_images?: string[] | null;
+  color_variants?: { name: string; image_url: string; image_back_url?: string }[] | null;
+}
+
+/**
+ * Fotos de la galería de la ficha, en orden y sin repetir. Con colores, cada foto
+ * lleva el suyo; sin colores, primero la espalda y después el resto.
+ */
+export function fotosFicha(p: FotosFicha): { ruta: string; color: string | null }[] {
+  if (p.color_variants?.length) {
+    return p.color_variants.flatMap((c) =>
+      [c.image_url, c.image_back_url].filter((r): r is string => !!r).map((ruta) => ({ ruta, color: c.name })));
+  }
+  const rutas = [p.image_back_url, p.image_url, ...(p.gallery_images ?? [])].filter((r): r is string => !!r);
+  return [...new Set(rutas)].map((ruta) => ({ ruta, color: null }));
+}
