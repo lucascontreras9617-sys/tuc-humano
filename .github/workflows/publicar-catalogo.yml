@@ -37,6 +37,8 @@ jobs:
         # el error. Sin -v: no se imprimen la URL ni los headers. La respuesta de
         # Vercel (id y estado del job) no tiene datos secretos.
         run: |
+          # Sin espacios ni saltos de línea de un secreto mal pegado.
+          HOOK="$(printf '%s' "$HOOK" | tr -d '[:space:]')"
           if [ -z "$HOOK" ]; then
             echo "::error::Falta el secreto VERCEL_DEPLOY_HOOK_URL (Settings → Secrets and variables → Actions)."
             exit 1
