@@ -155,7 +155,7 @@ const packsJson = JSON.stringify(packsDelCatalogo).replace(/</g, '\\u003c');
               <label class="mb-1 block text-sm font-medium text-gray-800" for="cp-input">C.P. <span class="text-red-700">*</span></label>
               <input type="text" name="cp" id="cp-input" required class="form-input transition-colors duration-200" maxlength="4" pattern="[0-9]{4}" disabled aria-required="true" />
             </div>
-            <p id="cp-error" class="text-red-500 text-[10px] col-span-3 hidden font-technical uppercase tracking-wider mt-0.5">⚠️ El C.P. no coincide con la localidad seleccionada</p>
+            <p id="cp-error" class="text-red-700 text-[10px] col-span-3 hidden font-technical uppercase tracking-wider mt-0.5">⚠️ El C.P. no coincide con la localidad seleccionada</p>
           </div>
 
           <div class="grid grid-cols-3 gap-4">
@@ -182,7 +182,7 @@ const packsJson = JSON.stringify(packsDelCatalogo).replace(/</g, '\\u003c');
       </div>
 
       <!-- Cotizador dinámico -->
-      <div id="shipping-options-wrapper" class="hidden border border-celeste-200 bg-celeste-50 p-4">
+      <div id="shipping-options-wrapper" class="hidden border-2 border-black bg-celeste-50 p-4">
         <p class="mb-3 flex items-center justify-between font-technical text-xs font-bold uppercase tracking-wider text-celeste-800">
           <span>Opciones de Envío</span>
         </p>
@@ -217,7 +217,7 @@ const packsJson = JSON.stringify(packsDelCatalogo).replace(/</g, '\\u003c');
         </svg>
         <span>Pagar Compra</span>
       </button>
-      <p id="checkout-error" class="text-red-500 text-xs text-center mt-2 hidden"></p>
+      <p id="checkout-error" class="text-red-700 text-xs text-center mt-2 hidden"></p>
     </div>
   </div>
 
@@ -351,10 +351,10 @@ const packsJson = JSON.stringify(packsDelCatalogo).replace(/</g, '\\u003c');
           const parts = [];
           if (paquetes > 0) parts.push(`${paquetes} ${paquetes > 1 ? item.pack.nombrePlural : item.pack.nombre} × ${formatPrice(item.pack.precio)}`);
           if (sueltas > 0) parts.push(`${sueltas} unit. × ${formatPrice(item.price)}`);
-          pricingHint = `<p class="text-[10px] text-celeste-500 font-technical mt-0.5">${parts.join(' + ')}</p>`;
+          pricingHint = `<p class="text-[10px] text-celeste-700 font-technical mt-0.5">${parts.join(' + ')}</p>`;
         }
 
-        let talleText = item.size === 'UNICO' ? '' : `<p class="text-celeste-500 text-xs mt-0.5">Talle: <strong>${item.size}</strong></p>`;
+        let talleText = item.size === 'UNICO' ? '' : `<p class="text-celeste-700 text-xs mt-0.5">Talle: <strong>${item.size}</strong></p>`;
         if (item.color) {
           talleText += `<p class="text-gray-500 text-xs mt-0.5">Color: <strong>${item.color}</strong></p>`;
         }
@@ -464,13 +464,13 @@ const packsJson = JSON.stringify(packsDelCatalogo).replace(/</g, '\\u003c');
         const isChecked = opt === elegida;
         
         const el = document.createElement('label');
-        el.className = 'flex items-start gap-3 p-3 bg-white rounded-lg border border-celeste-100 cursor-pointer hover:border-celeste-300 transition-colors';
+        el.className = 'flex items-start gap-3 p-3 bg-white border-2 border-black cursor-pointer hover:bg-celeste-50 transition-colors';
         el.innerHTML = `
           <input type="radio" name="shipping_method" value="${opt.precio}" data-name="${opt.nombre}" class="mt-1 text-celeste-600 focus:ring-celeste-500 shipping-radio" ${isChecked ? 'checked' : ''} />
           <div class="flex-grow">
             <div class="flex justify-between items-center">
               <span class="text-sm font-semibold text-gray-900 leading-tight pr-2">${opt.nombre}</span>
-              <span class="text-sm font-black text-celeste-600 whitespace-nowrap">${opt.precio === 0 ? '¡Gratis!' : formatPrice(opt.precio)}</span>
+              <span class="text-sm font-bold text-celeste-700 whitespace-nowrap">${opt.precio === 0 ? '¡Gratis!' : formatPrice(opt.precio)}</span>
             </div>
             <span class="text-xs text-gray-500">${opt.dias}</span>
           </div>
@@ -503,7 +503,7 @@ const packsJson = JSON.stringify(packsDelCatalogo).replace(/</g, '\\u003c');
         injectShippingOptions(resultado.opciones);
       } else {
         const mensaje = document.createElement('p');
-        mensaje.className = 'text-xs text-red-500 p-2 font-semibold';
+        mensaje.className = 'text-xs text-red-700 p-2 font-semibold';
         mensaje.textContent = resultado.error;
         shippingContainer.replaceChildren(mensaje);
         shippingCost = 0;
@@ -787,8 +787,9 @@ const packsJson = JSON.stringify(packsDelCatalogo).replace(/</g, '\\u003c');
       const items = cartItems.get();
       if (!items.length) return;
 
-      checkoutBtn.innerHTML = '<span class="animate-pulse">Abriendo WhatsApp...</span>';
+      checkoutBtn.innerHTML = '<span>Abriendo WhatsApp...</span>';
       checkoutBtn.setAttribute('disabled', 'true');
+      checkoutBtn.setAttribute('aria-busy', 'true');
       checkoutBtn.classList.add('opacity-50', 'cursor-not-allowed');
       checkoutError.classList.add('hidden');
 
@@ -850,6 +851,7 @@ ${fd.get('localidad')}, ${fd.get('provincia')} (CP: ${fd.get('cp')})${aclaracion
           <span>Pagar Compra</span>
         `;
         checkoutBtn.removeAttribute('disabled');
+        checkoutBtn.removeAttribute('aria-busy');
         checkoutBtn.classList.remove('opacity-50', 'cursor-not-allowed');
       }, 1500);
     });

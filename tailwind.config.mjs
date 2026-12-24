@@ -2,8 +2,15 @@
 export default {
   content: ['./src/**/*.{astro,html,js,jsx,md,mdx,svelte,ts,tsx,vue}'],
   theme: {
+    // Esquinas rectas en todo el sitio (--radio: 0). Solo queda "full", para las
+    // muestras de color, el contador del carrito y el botón de WhatsApp.
+    borderRadius: { none: '0', sm: '0', DEFAULT: '0', md: '0', lg: '0', xl: '0', '2xl': '0', '3xl': '0', full: '9999px' },
     extend: {
       colors: {
+        // Un solo negro: el de la marca.
+        black: '#030712',
+        gris: '#f5f5f3',
+        amarillo: '#f5c518',
         ink: {
           DEFAULT: '#030712',
           soft: '#1f2937',
@@ -21,6 +28,16 @@ export default {
           800: '#12597f',
           900: '#144b6a',
         },
+      },
+      // Escala de títulos.
+      fontSize: {
+        h1: ['clamp(2.5rem, 7vw, 5.5rem)', { lineHeight: '1.05' }],
+        h2: ['clamp(2rem, 4.5vw, 3.5rem)', { lineHeight: '1.05' }],
+        h3: ['1.25rem', { lineHeight: '1.3' }],
+      },
+      boxShadow: {
+        dura: 'var(--sombra)',
+        'dura-chica': '4px 4px 0 var(--ink)',
       },
       fontFamily: {
         sans: ['Space Grotesk Variable', 'Space Grotesk', 'system-ui', 'sans-serif'],

@@ -10,13 +10,28 @@
     --ink-soft: #1f2937;
     --text-muted: #4b5563;
     --surface: #ffffff;
-    --celeste: #1b9ed9;
-    --celeste-dark: #116999;
+    --gris: #f5f5f3;
+    --celeste: #1b9ed9; /* fondos y detalles, nunca texto chico sobre blanco */
+    --celeste-dark: #116999; /* precios, links y estados activos */
+    --amarillo: #f5c518; /* acento puntual */
+    --borde: 2px solid var(--ink);
+    --sombra: 6px 6px 0 var(--ink);
+    --alto-header: 64px;
     --celeste-light: #f0f9fd;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    @apply font-display uppercase tracking-normal leading-[0.95] text-gray-950 antialiased;
+    @apply font-display uppercase text-gray-950 antialiased;
+  }
+
+  /* Anton tiene un solo grosor y no tiene itálica: pedirle negrita o itálica hace
+     que el navegador las simule y las letras se pisen. */
+  h1, h2, h3, h4, h5, h6, .font-display {
+    font-weight: 400;
+    font-style: normal;
+    font-synthesis: none;
+    letter-spacing: 0.01em;
+    line-height: 1.05;
   }
 
   /* Textura de ruido sutil para el fondo */
@@ -33,10 +48,12 @@
 
   html {
     scroll-behavior: smooth;
+    /* Los anclajes no quedan debajo del header fijo. */
+    scroll-padding-top: calc(var(--alto-header) + 16px);
   }
 
   body {
-    @apply bg-white text-ink font-sans antialiased selection:bg-black selection:text-white;
+    @apply bg-white text-ink font-sans leading-[1.6] antialiased selection:bg-black selection:text-white;
     animation: pageFadeIn 0.8s ease-out forwards;
   }
 
@@ -69,8 +86,8 @@
         active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
   }
 
-    .btn-secondary,
-    .btn-outline {
+  .btn-secondary,
+  .btn-outline {
       @apply inline-flex min-h-[44px] items-center justify-center gap-2
         border-2 border-black bg-white text-black
         hover:bg-black hover:text-white
@@ -79,10 +96,26 @@
         disabled:cursor-not-allowed disabled:opacity-50;
   }
 
+  /* Botón cargando: aria-busy="true". */
+  .btn-primary[aria-busy='true'],
+  .btn-secondary[aria-busy='true'] {
+    cursor: progress;
+  }
+  .btn-primary[aria-busy='true']::before,
+  .btn-secondary[aria-busy='true']::before {
+    content: '';
+    @apply h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent;
+  }
+
+  /* Aire entre secciones: 64 px en celular, 96 px en escritorio. */
+  .seccion {
+    @apply py-16 lg:py-24;
+  }
+
   .product-card {
       @apply bg-white overflow-hidden border-2 border-black
         transition-all duration-200 ease-out
-        shadow-[4px_4px_0px_0px_var(--ink)]
+        shadow-dura-chica
         hover:shadow-[6px_6px_0px_0px_var(--celeste-dark)]
            hover:-translate-y-1;
   }
@@ -112,17 +145,16 @@
   }
 
   .section-title {
-      @apply text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-display uppercase tracking-normal
-        text-black leading-[0.95] italic -rotate-1 py-4;
+      @apply text-h2 font-display uppercase text-black;
   }
 
   .section-subtitle {
       @apply text-base sm:text-lg text-muted font-sans font-medium max-w-2xl border-l-4 border-black pl-4 my-6;
-    }
+  }
 
     .form-input {
-      @apply w-full min-h-[44px] px-3 py-2.5 text-sm border border-gray-300 bg-white
-        rounded-sm text-ink transition-colors duration-200
+      @apply w-full min-h-[44px] px-3 py-2.5 text-base border-2 border-black bg-white
+        text-ink transition-colors duration-200
         focus:border-celeste-700 focus:ring-2 focus:ring-celeste-700/20;
   }
 }

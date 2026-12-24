@@ -251,7 +251,7 @@ const cartProduct = JSON.stringify({ id, name, price, image_url: optimizedImageU
       )}
       {has_sizes && (
         <>
-          <select class={`quick-add-size w-full min-h-[44px] border border-gray-300 rounded-sm py-2 px-3 focus:ring-celeste-700 focus:border-celeste-700 bg-white text-gray-900 cursor-pointer ${is_featured ? 'text-sm font-bold' : 'text-sm'}`}>
+          <select class={`quick-add-size w-full min-h-[44px] border border-gray-300 py-2 px-3 focus:ring-celeste-700 focus:border-celeste-700 bg-white text-gray-900 cursor-pointer ${is_featured ? 'text-sm font-bold' : 'text-sm'}`}>
              <option value="">Elegí tu talle</option>
              {stock_s && stock_s > 0 ? <option value="S">Talle S</option> : null}
              {stock_m && stock_m > 0 ? <option value="M">Talle M</option> : null}
