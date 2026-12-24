@@ -4,7 +4,15 @@ import { Image } from 'astro:assets';
 import logoImg from '../assets/images/logo_y_marca_de_la_pagina.webp';
 import igImg from '../assets/images/instagram.png';
 
-// Footer
+// Páginas legales y botón de arrepentimiento: se muestran cuando tengan su ruta.
+// Mientras `href` sea null no se publica el link (ver PENDIENTES.md).
+const legales: { texto: string; href: string | null }[] = [
+  { texto: 'Botón de arrepentimiento', href: null },
+  { texto: 'Cambios y devoluciones', href: null },
+  { texto: 'Términos y condiciones', href: null },
+  { texto: 'Política de privacidad', href: null },
+];
+const publicados = legales.filter((l) => l.href);
 ---
 
 <footer class="bg-ink text-white">
@@ -130,12 +138,15 @@ import igImg from '../assets/images/instagram.png';
         </p>
       </div>
       
-      <div class="flex items-center">
+      <div class="flex flex-wrap items-center justify-center gap-x-6 sm:justify-end">
+        {publicados.map((l) => (
+          <a href={l.href} class="inline-flex min-h-[44px] items-center text-sm text-gray-300 underline underline-offset-2 transition-colors hover:text-celeste-300">{l.texto}</a>
+        ))}
         <a 
           href="https://www.argentina.gob.ar/produccion/defensadelconsumidor/formulario" 
           target="_blank" 
           rel="noopener noreferrer" 
-          class="inline-flex min-h-[44px] items-center text-gray-300 text-xs transition-colors underline underline-offset-2 hover:text-celeste-300"
+          class="inline-flex min-h-[44px] items-center text-gray-300 text-sm transition-colors underline underline-offset-2 hover:text-celeste-300"
         >
           Defensa de las y los consumidores
         </a>

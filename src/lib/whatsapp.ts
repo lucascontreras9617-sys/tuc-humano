@@ -10,3 +10,10 @@ export function linkWhatsApp(numero: string, texto?: string): string {
   const text = texto ? `&text=${encodeURIComponent(texto)}` : '';
   return `https://api.whatsapp.com/send?phone=${encodeURIComponent(numero)}${text}`;
 }
+
+/** Link de consulta general (header y botón flotante). */
+export const linkConsulta = () =>
+  linkWhatsApp(
+    import.meta.env.PUBLIC_WHATSAPP_NUMBER || '5493814422077',
+    '¡Hola! Quiero consultar sobre las remeras TUC-HUMANO 👕',
+  );

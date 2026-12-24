@@ -1,4 +1,7 @@
 ---
+import { linkConsulta } from '../lib/whatsapp';
+import IconoWhatsApp from './IconoWhatsApp.astro';
+
 // Header con la marca, nav y carrito. El logo ilustrado completo está en el footer.
 const pathname = Astro.url.pathname;
 const isHome = pathname === '/' || pathname === '';
@@ -21,7 +24,19 @@ const isTienda = pathname.startsWith('/tienda');
       </nav>
 
       <!-- Carrito + Menu mobile -->
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1 sm:gap-2">
+        <!-- WhatsApp: en pantallas anchas es el botón flotante (WhatsAppButton.astro) -->
+        <a
+          id="whatsapp-header"
+          href={linkConsulta()}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border-2 border-transparent text-black transition-colors hover:border-black hover:bg-black hover:text-white min-[1440px]:hidden"
+          aria-label="Contactar por WhatsApp"
+        >
+          <IconoWhatsApp class="h-6 w-6" />
+        </a>
+
         <!-- Cart Button -->
         <button
           id="cart-toggle-btn"
