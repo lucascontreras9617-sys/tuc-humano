@@ -25,6 +25,7 @@ const packsJson = JSON.stringify(packsDelCatalogo).replace(/</g, '\\u003c');
   role="dialog"
   aria-modal="false"
   aria-hidden="true"
+  inert
   aria-labelledby="cart-title"
   class="fixed top-0 right-0 z-50 flex h-full w-full max-w-md translate-x-[calc(100%+8px)] flex-col border-l-4 border-black bg-white shadow-[-8px_0_0_var(--ink)]
          transform transition-transform duration-200 ease-out"
@@ -71,7 +72,7 @@ const packsJson = JSON.stringify(packsDelCatalogo).replace(/</g, '\\u003c');
   <!-- ==================== PASO 2: FORMULARIO ==================== -->
   <div id="step-2" class="hidden flex min-h-0 flex-grow flex-col overflow-hidden bg-white">
     <div class="flex flex-shrink-0 items-center gap-3 border-b-2 border-black bg-white px-5 py-3">
-      <button id="back-to-step-1" class="-ml-1 inline-flex h-11 w-11 items-center justify-center text-gray-700 transition-colors hover:bg-gray-100 hover:text-black">
+      <button id="back-to-step-1" aria-label="Volver al carrito" class="-ml-1 inline-flex h-11 w-11 items-center justify-center text-gray-700 transition-colors hover:bg-gray-100 hover:text-black">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
         </svg>
@@ -91,7 +92,7 @@ const packsJson = JSON.stringify(packsDelCatalogo).replace(/</g, '\\u003c');
       <div class="space-y-4">
         <h3 class="flex items-center justify-between font-technical text-xs font-bold uppercase tracking-wider text-gray-700">
           Tus Datos
-          <span class="text-[10px] normal-case tracking-normal text-gray-600">( <span class="text-red-700">*</span> Obligatorio )</span>
+          <span class="text-xs normal-case tracking-normal text-gray-600">( <span class="text-red-700">*</span> Obligatorio )</span>
         </h3>
         <div class="grid grid-cols-1 gap-4">
           <div class="field-group" data-field="name">
@@ -155,7 +156,7 @@ const packsJson = JSON.stringify(packsDelCatalogo).replace(/</g, '\\u003c');
               <label class="mb-1 block text-sm font-medium text-gray-800" for="cp-input">C.P. <span class="text-red-700">*</span></label>
               <input type="text" name="cp" id="cp-input" required class="form-input transition-colors duration-200" maxlength="4" pattern="[0-9]{4}" disabled aria-required="true" />
             </div>
-            <p id="cp-error" class="text-red-700 text-[10px] col-span-3 hidden font-technical uppercase tracking-wider mt-0.5">⚠️ El C.P. no coincide con la localidad seleccionada</p>
+            <p id="cp-error" class="text-red-700 text-xs col-span-3 hidden font-technical uppercase tracking-wider mt-0.5">⚠️ El C.P. no coincide con la localidad seleccionada</p>
           </div>
 
           <div class="grid grid-cols-3 gap-4">
@@ -281,6 +282,7 @@ const packsJson = JSON.stringify(packsDelCatalogo).replace(/</g, '\\u003c');
       if (drawer!.classList.contains('translate-x-[calc(100%+8px)]')) {
         previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       }
+      drawer!.inert = false;
       drawer!.setAttribute('aria-hidden', 'false');
       drawer!.setAttribute('aria-modal', 'true');
       drawer!.classList.remove('translate-x-[calc(100%+8px)]');
@@ -293,6 +295,8 @@ const packsJson = JSON.stringify(packsDelCatalogo).replace(/</g, '\\u003c');
     function closeDrawer() {
       const focusTarget = previousFocus;
       previousFocus = null;
+      // Cerrado, sus botones no se alcanzan con Tab.
+      drawer!.inert = true;
       drawer!.setAttribute('aria-hidden', 'true');
       drawer!.setAttribute('aria-modal', 'false');
       drawer!.classList.add('translate-x-[calc(100%+8px)]');
@@ -319,20 +323,41 @@ const packsJson = JSON.stringify(packsDelCatalogo).replace(/</g, '\\u003c');
       closeDrawer();
     });
 
+    // Con el carrito abierto, Tab circula solo entre sus controles visibles.
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Tab' || !drawer!.isConnected || drawer!.inert) return;
+      const controles = [...drawer!.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea')]
+        .filter((el) => !el.hasAttribute('disabled') && el.getClientRects().length > 0);
+      const primero = controles[0];
+      const ultimo = controles[controles.length - 1];
+      const actual = document.activeElement;
+      const afuera = !drawer!.contains(actual);
+      if (event.shiftKey ? afuera || actual === primero : afuera || actual === ultimo) {
+        event.preventDefault();
+        (event.shiftKey ? ultimo : primero).focus();
+      }
+    });
+
     // --- NAVIGATION STEPS ---
     skipToStep2Btn.addEventListener('click', () => {
       step1.classList.add('hidden');
       step2.classList.remove('hidden');
+      backBtn.focus({ preventScroll: true });
       validateForm();
     });
 
     backBtn.addEventListener('click', () => {
       step2.classList.add('hidden');
       step1.classList.remove('hidden');
+      skipToStep2Btn.focus({ preventScroll: true });
     });
 
     // --- RENDERING ITEMS ---
     function renderItems(items: readonly any[]) {
+      // Las filas se vuelven a crear: recordar qué botón tenía el foco.
+      const foco = document.activeElement instanceof HTMLElement && itemsContainer.contains(document.activeElement)
+        ? { ...document.activeElement.dataset }
+        : null;
       itemsContainer.querySelectorAll('.cart-item-row').forEach(el => el.remove());
       const isEmpty = items.length === 0;
       emptyMsg.classList.toggle('hidden', !isEmpty);
@@ -354,7 +379,7 @@ const packsJson = JSON.stringify(packsDelCatalogo).replace(/</g, '\\u003c');
           const parts = [];
           if (paquetes > 0) parts.push(`${paquetes} ${paquetes > 1 ? item.pack.nombrePlural : item.pack.nombre} × ${formatPrice(item.pack.precio)}`);
           if (sueltas > 0) parts.push(`${sueltas} unit. × ${formatPrice(item.price)}`);
-          pricingHint = `<p class="text-[10px] text-celeste-700 font-technical mt-0.5">${parts.join(' + ')}</p>`;
+          pricingHint = `<p class="text-xs text-celeste-700 font-technical mt-0.5">${parts.join(' + ')}</p>`;
         }
 
         let talleText = item.size === 'UNICO' ? '' : `<p class="text-celeste-700 text-xs mt-0.5">Talle: <strong>${item.size}</strong></p>`;
@@ -388,6 +413,12 @@ const packsJson = JSON.stringify(packsDelCatalogo).replace(/</g, '\\u003c');
         `;
         itemsContainer.insertBefore(row, emptyMsg);
       });
+
+      if (foco) {
+        const mismo = [...itemsContainer.querySelectorAll<HTMLElement>('button[data-action]')].find((b) =>
+          b.dataset.pid === foco.pid && b.dataset.size === foco.size && b.dataset.color === foco.color && b.dataset.action === foco.action);
+        (mismo ?? closeBtn)?.focus({ preventScroll: true });
+      }
 
       // qty buttons listeners
       itemsContainer.querySelectorAll('.qty-btn').forEach(btn => {

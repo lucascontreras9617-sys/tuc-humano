@@ -174,7 +174,7 @@ que escanear solo los commits del PR (o usar un baseline).
 
 ### Revisión de producción después del PR #6 (ya estaba en producción)
 
-14. **[Menor → Fase 4]** En /tienda, la tarjeta de la remera Argentina Humana tiene
+14. ✅ **Resuelto en `feat/diseno-grafica-militante`.** **[Menor]** En /tienda, la tarjeta de la remera Argentina Humana tiene
     un `<img class="card-color-overlay">` con `src=""` (opacity 0), en
     `ProductCard.astro`. No renderizar el `<img>` hasta que haya una URL.
 
@@ -212,11 +212,16 @@ que escanear solo los commits del PR (o usar un baseline).
 - **Regla de la base:** `supabase/seed.sql` es solo para la base local; nunca
   `db push --include-seed` ni correrlo en producción. El catálogo de producción se
   edita desde el panel (decisión del autor, opción a).
+- **Diseño (`feat/diseno-grafica-militante`):** tokens en `tailwind.config.mjs` y
+  `global.css`; nombres cortos y orden de fotos en `src/lib/presentacion.ts` (el
+  carrito y el pedido conservan el nombre completo). Todas las fotos de productos
+  van solo en `src/assets/images/`; `public/images/` queda por los carritos
+  guardados con rutas viejas. Datos faltantes: `PENDIENTES.md`. Necesita la
+  migración `20261224120000` en la base real antes de publicarse.
 - **Carrito en localStorage versionado** (`tuc-cart-version`, `CART_VERSION = 2`,
   `ba401a4`): `migrarCarrito()` completa el pack de los ítems guardados antes de la
   0.7 desde el mapa productId → pack que `CartDrawer` incrusta en cada página en el
   build. Si un cambio futuro altera el formato del carrito, subir la versión y
   agregar la migración correspondiente.
-- La portada muestra "Mercado Pago Protegido" aunque no se usa Mercado Pago.
 - Mencionado en los objetivos pero inexistente en el código actual:
   `src/pages/api/update-stock` (se eliminó junto con la integración de MP).

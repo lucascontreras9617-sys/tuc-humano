@@ -54,7 +54,6 @@
 
   body {
     @apply bg-white text-ink font-sans leading-[1.6] antialiased selection:bg-black selection:text-white;
-    animation: pageFadeIn 0.8s ease-out forwards;
   }
 
   :where(a, button, input, select, textarea, [tabindex]):focus-visible {
@@ -64,11 +63,6 @@
 
   :where(button, input, select, textarea):disabled {
     cursor: not-allowed;
-  }
-
-  @keyframes pageFadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
   }
 
   * {

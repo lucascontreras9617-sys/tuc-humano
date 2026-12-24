@@ -38,7 +38,8 @@ const colores = await Promise.all(
 const fotoCarrito = await getImage({ src: await cargar(p.image_url), width: 200, format: 'webp', quality: 75 });
 const cartProduct = JSON.stringify({ id, name: p.name, price, image_url: fotoCarrito.src, has_sizes, pack });
 
-const sizes = '(max-width: 1023px) 50vw, 400px';
+// auto: el navegador usa el ancho real de la tarjeta (1 o 2 columnas en celular).
+const sizes = 'auto, (max-width: 639px) calc(100vw - 36px), (max-width: 1023px) 50vw, 400px';
 ---
 
 <article class="product-card group flex h-full flex-col" data-product-id={id}>

@@ -47,6 +47,16 @@ Se muestran con `src/components/DatosPrenda.astro`, cada uno por separado.
 | Altura de la persona de la foto | `prod-1`, `prod-6` | `modelo_altura_cm` | Número entero, en cm |
 | Talle que usa en la foto | `prod-1`, `prod-6` | `modelo_talle` | Texto: `S`, `M`, `L` o `XL` |
 
+## Fotos y marca
+
+Las fotos van en `src/assets/images/` y su ruta en Supabase (`/images/archivo.jpg`).
+
+| Falta | Dónde va | Mientras tanto |
+|---|---|---|
+| Foto vertical solo de la espalda, remera Argentina Humana blanca | `prod-6`, `color_variants` (Blanco) | Se usa la foto que muestra frente y espalda juntos, sin cambio en hover |
+| Foto vertical solo de la espalda, remera Argentina Humana negra | `prod-6`, `color_variants` (Negro) | La foto actual es apaisada y también muestra las dos |
+| Logo en versión solo texto (SVG) | `src/components/Header.astro` | «TUC-HUMANO» escrito con la tipografía de títulos |
+
 ## Botón de arrepentimiento
 
 No está hecho: falta decidir.
@@ -55,6 +65,10 @@ No está hecho: falta decidir.
 |---|---|
 | Servicio de email | A definir. Hoy el sitio no tiene backend ni email |
 | Email que recibe las solicitudes | A definir junto con el servicio (variable de entorno) |
+
+El pie ya tiene preparados los links a Botón de arrepentimiento, Cambios y
+devoluciones, Términos y Privacidad. No se publican hasta que exista la página:
+completar `href` en la lista `legales` de `src/components/Footer.astro`.
 
 ## Textos legales
 
@@ -86,9 +100,6 @@ Hoy están publicados y no hay un dato que los respalde.
 
 | Texto | Archivo |
 |---|---|
-| «Suave, resistente y confortable» | `src/pages/index.astro`, recuadro «Algodón» |
-| «Calidad garantizada» (libros, pines y aritos) | `src/components/ProductDetail.astro`, sección «Features» |
-| «Pago Garantizado» y «Mercado Pago Protegido» (se cobra por transferencia) | `src/pages/index.astro`, bloque «Pago» |
-| «WhatsApp 24/7» | `src/pages/index.astro`, bloque «WhatsApp» |
+| «Calidad garantizada» (libros, pines y aritos) | `src/components/ProductDetail.astro`, lista «Detalles» |
 | Instrucciones de lavado y planchado | `src/pages/producto/[slug].astro`, «Cuidado del producto» |
 | «Tiempo estimado: 2 a 5 días hábiles» | `src/pages/producto/[slug].astro`, «Envíos» |
