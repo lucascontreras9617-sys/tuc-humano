@@ -40,6 +40,11 @@ jobs:
         # Sin -v: la clave va en un header y no se imprime. Solo se muestra la
         # cantidad de productos.
         run: |
+          # Un secreto pegado con un salto de línea o espacios al final rompe la URL
+          # (curl: (3) Malformed input; pasó en diciembre de 2026 y Supabase se pausó).
+          SUPABASE_URL="$(printf '%s' "$SUPABASE_URL" | tr -d '[:space:]')"
+          SUPABASE_URL="${SUPABASE_URL%/}"
+          SUPABASE_PUBLISHABLE_KEY="$(printf '%s' "$SUPABASE_PUBLISHABLE_KEY" | tr -d '[:space:]')"
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
             echo "::error::Faltan los secretos SUPABASE_URL o SUPABASE_PUBLISHABLE_KEY."
             exit 1
